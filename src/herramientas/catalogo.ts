@@ -320,10 +320,10 @@ export const porSlug = new Map(HERRAMIENTAS.map((h) => [h.slug, h]));
 const EXT: Record<Tipo, string[]> = {
   pdf: ['pdf'],
   imagen: ['jpg', 'jpeg', 'png', 'webp', 'heic', 'heif', 'gif', 'bmp', 'tif', 'tiff', 'avif', 'svg'],
-  word: ['docx', 'doc', 'odt', 'rtf', 'txt'],
-  powerpoint: ['pptx', 'ppt', 'odp'],
-  excel: ['xlsx', 'xls', 'ods', 'csv'],
-  html: ['html', 'htm'],
+  word: ['docx', 'doc', 'odt', 'rtf', 'txt', 'docm', 'dotx'],
+  powerpoint: ['pptx', 'ppt', 'odp', 'pptm', 'ppsx', 'pps', 'potx'],
+  excel: ['xlsx', 'xls', 'ods', 'csv', 'xlsm', 'xltx', 'tsv'],
+  html: ['html', 'htm', 'mhtml', 'mht', 'xhtml'],
 };
 export const extension = (nombre: string) => (/\.([a-z0-9]+)$/i.exec(nombre)?.[1] ?? '').toLowerCase();
 export function tipoDe(nombre: string, mime = ''): Tipo | null {

@@ -103,6 +103,14 @@ export async function imagenesAPdf(xs: ImagenLista[], op: OpImagenes, avance?: A
   return Promise.all(docs.map((x) => guardar(x)));
 }
 
+/** Varias páginas en cada hoja, para imprimir. Elige la rejilla y la orientación que las deja más grandes. */
+export async function porHoja(b: Uint8Array, n: number, papel: { ancho: number; alto: number }, margen: number, avance?: Avance): Promise<Uint8Array> {
+  const o = await cargar(b), d = await PDFDocument.create(), ps = o.getPages(); if (o.getTitle()) d.setTitle(o.getTitle()!); const { width: pw, height: ph } = ps[0].getSize(); let mejor = { k: 0, c: 1, f: n, W: papel.ancho, H: papel.alto }; const g = margen * 0.6;
+  for (const [W, H] of [[papel.ancho, papel.alto], [papel.alto, papel.ancho]]) for (let c = 1; c <= n; c++) { const f = Math.ceil(n / c); if (c * f > n + 1) continue; const k = Math.min((W - 2 * margen - (c - 1) * g) / c / pw, (H - 2 * margen - (f - 1) * g) / f / ph); if (k > mejor.k * 1.02) mejor = { k, c, f, W, H }; }
+  const { c, f, W, H } = mejor, cw = (W - 2 * margen - (c - 1) * g) / c, ch = (H - 2 * margen - (f - 1) * g) / f, es = await d.embedPages(ps); for (let i = 0; i < es.length; i += n) { avance?.(i / es.length); const p = d.addPage([W, H]); es.slice(i, i + n).forEach((e, j) => { const k = Math.min(cw / e.width, ch / e.height), w = e.width * k, h = e.height * k, x = margen + (j % c) * (cw + g) + (cw - w) / 2, y = H - margen - Math.floor(j / c) * (ch + g) - (ch + h) / 2; p.drawPage(e, { x, y, width: w, height: h }); p.drawRectangle({ x, y, width: w, height: h, borderColor: color('#b9c1da'), borderWidth: 0.6 }); }); }
+  return guardar(d);
+}
+
 // ─────────── Números y marcas
 export type Sitio = 'ai' | 'ac' | 'ad' | 'mi' | 'mc' | 'md' | 'bi' | 'bc' | 'bd';
 export interface Letra { familia: Familia; tam: number; color: string; negrita?: boolean; cursiva?: boolean; subrayado?: boolean }

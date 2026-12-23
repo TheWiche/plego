@@ -33,6 +33,7 @@ const crear = (avance: Av) => ({
     return g.size ? qpdfUno(['e.pdf', ...[...g].map(([k, p]) => `--rotate=+${k}:${rangoOrdenado(p)}`)], { 'e.pdf': b }) : b;
   },
   imagenes: (x: pag.ImagenLista[], o: pag.OpImagenes) => pag.imagenesAPdf(x, o, avance),
+  porHoja: (b: Uint8Array, n: number, papel: { ancho: number; alto: number }, margen: number) => pag.porHoja(b, n, papel, margen, avance),
   // ── Poner a punto
   comprimir: (b: Uint8Array, a: comp.Ajuste) => comp.comprimir(b, a, avance),
   hastaPeso: (b: Uint8Array, o: number, gris: boolean) => comp.hastaPeso(b, o, gris, avance),

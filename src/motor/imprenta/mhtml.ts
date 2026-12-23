@@ -1,0 +1,24 @@
+// Lee páginas guardadas: HTML con su codificación y también .mhtml, que lleva dentro fotos y estilos.
+const latin = (b: Uint8Array) => new TextDecoder('latin1').decode(b);
+export interface Leido { html: string; url?: string; /** dirección absoluta → copia guardada dentro del archivo */ cambia?: (u: string) => string; suelta: () => void }
+function qp(s: string): Uint8Array { const t = s.replace(/=\r?\n/g, ''), o = new Uint8Array(t.length); let n = 0; for (let i = 0; i < t.length; i++) { if (t[i] === '=' && /^[0-9a-f]{2}$/i.test(t.substr(i + 1, 2))) { o[n++] = parseInt(t.substr(i + 1, 2), 16); i += 2; } else o[n++] = t.charCodeAt(i) & 255; } return o.subarray(0, n); }
+const b64 = (s: string) => { const t = atob(s.replace(/[^A-Za-z0-9+/=]/g, '')), o = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) o[i] = t.charCodeAt(i); return o; };
+function texto(b: Uint8Array, cs?: string) { if (b[0] === 0xff && b[1] === 0xfe) return new TextDecoder('utf-16le').decode(b); const m = cs ?? /<meta[^>]+charset\s*=\s*["']?([\w-]+)/i.exec(latin(b.subarray(0, 4096)))?.[1] ?? 'utf-8'; try { return new TextDecoder(m, { fatal: /utf-?8/i.test(m) }).decode(b); } catch { return new TextDecoder('windows-1252').decode(b); } }
+export async function leeHtml(f: Blob): Promise<Leido> {
+  const b = new Uint8Array(await f.arrayBuffer()), cab = latin(b.subarray(0, 6000)), lim = /boundary="?([^"\r\n;]+)"?/i.exec(cab)?.[1]; if (!lim || !/^(From|MIME-Version|Subject|Snapshot-Content-Location|Content-Type|Date):/im.test(cab)) return { html: texto(b), suelta: () => {} };
+  const todo = latin(b), urls: string[] = [], mapa = new Map<string, string>(), css: { l: string; t: string }[] = []; let html = '', url: string | undefined;
+  for (const p of todo.split('--' + lim).slice(1)) { const i = p.search(/\r?\n\r?\n/); if (i < 0) continue; const h = p.slice(0, i).replace(/\r?\n[ \t]+/g, ' '), g = (n: string) => new RegExp(`^${n}:\\s*(.+)$`, 'im').exec(h)?.[1].trim(), ct = g('Content-Type') ?? '', enc = (g('Content-Transfer-Encoding') ?? '').toLowerCase(), loc = g('Content-Location'), id = g('Content-ID')?.replace(/^<|>$/g, ''), cu = p.slice(i).replace(/^\r?\n\r?\n/, '').replace(/\r?\n$/, ''), d = enc === 'base64' ? b64(cu) : enc === 'quoted-printable' ? qp(cu) : Uint8Array.from(cu, (c) => c.charCodeAt(0) & 255), cs = /charset="?([\w-]+)/i.exec(ct)?.[1];
+    if (/^text\/html/i.test(ct) && !html) { html = texto(d, cs); url = loc && /^https?:/.test(loc) ? loc : g('Snapshot-Content-Location'); } else if (/^text\/css/i.test(ct)) css.push({ l: loc ?? 'cid:' + id, t: texto(d, cs) }); else if (/^(image|font)\//i.test(ct)) { const u = URL.createObjectURL(new Blob([d as BlobPart], { type: ct.split(';')[0] })); urls.push(u); if (loc) mapa.set(loc, u); if (id) mapa.set('cid:' + id, u); } }
+  url ??= /^Snapshot-Content-Location:\s*(\S+)/im.exec(cab)?.[1]; for (const c of css) { const t = enCss(c.t, c.l, (u) => mapa.get(u) ?? u), u = URL.createObjectURL(new Blob([t], { type: 'text/css' })); urls.push(u); mapa.set(c.l, u); }
+  return { html, url, cambia: (u) => mapa.get(u) ?? u, suelta: () => urls.forEach((u) => URL.revokeObjectURL(u)) };
+}
+const abs = (u: string, base?: string) => { try { return new URL(u, base).href; } catch { return u; } };
+/** Cambia las direcciones que hay dentro de una hoja de estilos. */
+export const enCss = (t: string, base: string | undefined, f: (u: string) => string) => t.replace(/url\(\s*(?:"([^"]*)"|'([^']*)'|([^)'"\s]+))\s*\)/gi, (m, a, b, c) => { const u = a ?? b ?? c; return !u || /^(data|blob|#)/.test(u) ? m : `url("${f(abs(u, base))}")`; }).replace(/@import\s+(?:"([^"]+)"|'([^']+)')/gi, (_, a, b) => `@import "${f(abs(a ?? b, base))}"`);
+/** Y las de un documento entero: fotos, estilos y fondos. */
+export function enDocumento(d: Document, url: string | undefined, f: (u: string) => string) {
+  const b = abs(d.querySelector('base[href]')?.getAttribute('href') ?? url ?? '', url) || url, va = (u: string) => (/^(data|blob):/.test(u) || !u.trim() ? u : f(/^cid:/.test(u) ? u : abs(u.trim(), b)));
+  for (const [q, a] of [['img, input[type=image], source, embed', 'src'], ['link[rel~="stylesheet"]', 'href'], ['video', 'poster'], ['[background]', 'background'], ['image', 'href'], ['image', 'xlink:href']]) for (const e of d.querySelectorAll(q)) { const v = e.getAttribute(a); if (v) e.setAttribute(a, va(v)); }
+  for (const e of d.querySelectorAll('[srcset]')) e.setAttribute('srcset', (e.getAttribute('srcset') ?? '').split(/,\s+(?=\S)|,(?=https?:|\/)/).map((p) => { const [u, ...r] = p.trim().split(/\s+/); return u ? [va(u).replace(/,/g, '%2C'), ...r].join(' ') : ''; }).filter(Boolean).join(', '));
+  for (const e of d.querySelectorAll('style')) e.textContent = enCss(e.textContent ?? '', b, f); for (const e of d.querySelectorAll('[style*="url("]')) e.setAttribute('style', enCss(e.getAttribute('style') ?? '', b, f));
+}

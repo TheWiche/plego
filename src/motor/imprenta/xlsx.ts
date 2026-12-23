@@ -1,5 +1,4 @@
 // Excel y CSV → PDF en modo rápido: dibuja las hojas celda a celda con sus formatos y las reparte en páginas sin cortar filas.
-import { strFromU8 } from 'fflate';
 import { motor } from '../cliente';
 import type { Familia } from '../base';
 import { Aviso, Cancelado, respira } from '../../nucleo/util';
@@ -8,6 +7,7 @@ import { abreMarco, familiaDe, type Marco } from './marco';
 import { DE_FABRICA, formatea, separadores } from './formato';
 import { MAPA, Paquete, aHex, aHsl, at, deHex, deHsl, dentro, emu, geometria, hijo, hijos, leeTema, lineaDe, num, pintaForma, rellenoDe, si, colorDe, type Cx } from './ooxml';
 import { graficoDe } from './grafico';
+import { decodifica } from './texto';
 import { calcula, type V } from './formulas';
 import type { Hoja, Marca, Op } from './tipos';
 
@@ -67,7 +67,7 @@ class Libro {
 }
 /** Texto separado por comas, puntos y comas o tabuladores, con la codificación que traiga. */
 export function leeCsv(b: Uint8Array): string[][] {
-  let t: string; if (b[0] === 0xff && b[1] === 0xfe) t = new TextDecoder('utf-16le').decode(b); else if (b[0] === 0xfe && b[1] === 0xff) t = new TextDecoder('utf-16be').decode(b); else try { t = new TextDecoder('utf-8', { fatal: true }).decode(b); } catch { t = new TextDecoder('windows-1252').decode(b); } t = t.replace(/^\ufeff/, ''); let sep = /^sep=(.)\r?\n/i.exec(t)?.[1] ?? ''; if (sep) t = t.slice(t.indexOf('\n') + 1); else { const ls = t.slice(0, 20000).split(/\r?\n/).filter(Boolean).slice(0, 30), pts = [';', '\t', ',', '|'].map((s) => { const n = ls.map((l) => { let q = false, k = 0; for (const c of l) { if (c === '"') q = !q; else if (c === s && !q) k++; } return k; }), m = n[0] ?? 0; return [s, m ? n.filter((k) => k === m).length * Math.min(m, 6) : 0] as const; }); sep = [...pts].sort((a, b) => b[1] - a[1])[0][0]; }
+  let t = decodifica(b);  let sep = /^sep=(.)\r?\n/i.exec(t)?.[1] ?? ''; if (sep) t = t.slice(t.indexOf('\n') + 1); else { const ls = t.slice(0, 20000).split(/\r?\n/).filter(Boolean).slice(0, 30), pts = [';', '\t', ',', '|'].map((s) => { const n = ls.map((l) => { let q = false, k = 0; for (const c of l) { if (c === '"') q = !q; else if (c === s && !q) k++; } return k; }), m = n[0] ?? 0; return [s, m ? n.filter((k) => k === m).length * Math.min(m, 6) : 0] as const; }); sep = [...pts].sort((a, b) => b[1] - a[1])[0][0]; }
   const o: string[][] = []; let f: string[] = [], c = '', q = false; for (let i = 0; i < t.length; i++) { const x = t[i]; if (q) { if (x === '"') { if (t[i + 1] === '"') { c += '"'; i++; } else q = false; } else c += x; } else if (x === '"' && !c) q = true; else if (x === sep) { f.push(c); c = ''; } else if (x === '\n' || x === '\r') { if (x === '\r' && t[i + 1] === '\n') i++; f.push(c); o.push(f); f = []; c = ''; } else c += x; } if (c || f.length) { f.push(c); o.push(f); } while (o.length && o.at(-1)!.every((v) => !v.trim())) o.pop(); return o;
 }
 function hojaCsv(b: Uint8Array, n: string): HojaX {
@@ -112,4 +112,3 @@ async function pinta(H: HojaX, C: Compositor, m: Marco, o: OpHoja, L: Libro | nu
     out.push({ ancho: pw / z, alto: ph / z, esc: z, ops }); if (out.length % 10 === 0) await respira(); }
   return out;
 }
-void strFromU8;

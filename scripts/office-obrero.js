@@ -2,6 +2,8 @@
 {
   const base = self.location.href.replace(/[^/]*$/, ''), pide = self.fetch.bind(self), clave = new URL(self.location.href).search;
   let indice, bajado = 0;
+  // La página vigila esta memoria para saber si el motor sigue vivo
+  const M = WebAssembly.Memory, N = function (d) { const m = new M(d); if (d.shared) self.postMessage({ type: 'memoria', memoria: m.buffer }); return m; }; N.prototype = M.prototype; WebAssembly.Memory = N;
   console.log = console.info = console.debug = () => {};
   self.fetch = async (u, o) => {
     const n = String(u.url ?? u).split('/').pop().split('?')[0];

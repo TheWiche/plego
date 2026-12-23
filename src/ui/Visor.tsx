@@ -15,12 +15,12 @@ export const pellizco = { activo: false };
 interface P { doc: Doc; capa?: (v: Vista) => ComponentChildren; bajo?: (v: Vista) => ComponentChildren; columnas?: number; maximo?: number; mando?: { current: Mando | null }; alPagina?: (n: number) => void; dibuja?: boolean; sinCampos?: boolean; clase?: string; alPulsarFondo?: () => void; paginas?: number[]; sinMando?: boolean; alZoom?: (z: number) => void; hoja?: (v: Vista) => string }
 
 function Lamina({ pdf, n, w, h, esc, raiz, capa, bajo, sinCampos, clase }: { pdf: PDFDocumentProxy; n: number; w: number; h: number; esc: number; raiz: { current: HTMLDivElement | null }; capa?: P['capa']; bajo?: P['bajo']; sinCampos?: boolean; clase?: string }) {
-  const caja = useRef<HTMLDivElement>(null), lz = useRef<HTMLCanvasElement>(null), [cerca, pon] = useState(false), pintada = useRef(0);
+  const caja = useRef<HTMLDivElement>(null), lz = useRef<HTMLCanvasElement>(null), [cerca, pon] = useState(false), pintada = useRef(0), dePdf = useRef(pdf);
   useEffect(() => { const o = new IntersectionObserver((e) => pon(e.at(-1)!.isIntersecting), { root: raiz.current, rootMargin: '700px 200px' }); o.observe(caja.current!); return () => o.disconnect(); }, []);
   useEffect(() => {
     if (!cerca) { const l = lz.current; if (l) { l.width = l.height = 0; } pintada.current = 0; return; }
-    let vivo = true; const lim = esMovil() ? 9e6 : 22e6, px = Math.round(Math.min(w * esc * Math.min(2.5, devicePixelRatio || 1), Math.sqrt((lim * w) / h))); if (px === pintada.current) return;
-    const t = setTimeout(async () => { try { const p = await pdf.getPage(n); if (await pintar(p, lz.current!, px, { vivo: () => vivo, sinCampos })) { pintada.current = px; caja.current?.classList.add('lista'); } } catch { /* página ilegible: queda en blanco */ } }, pintada.current ? 170 : 0);
+    let vivo = true; const lim = esMovil() ? 9e6 : 22e6, px = Math.round(Math.min(w * esc * Math.min(2.5, devicePixelRatio || 1), Math.sqrt((lim * w) / h))); if (px === pintada.current && dePdf.current === pdf) return; const cambio = dePdf.current !== pdf;
+    const t = setTimeout(async () => { try { const p = await pdf.getPage(n); if (await pintar(p, lz.current!, px, { vivo: () => vivo, sinCampos })) { pintada.current = px; dePdf.current = pdf; caja.current?.classList.add('lista'); } } catch { /* página ilegible: queda en blanco */ } }, pintada.current && !cambio ? 170 : 0);
     return () => { vivo = false; clearTimeout(t); };
   }, [cerca, esc, pdf, n, w, h]);
   const v = { n, ancho: w, alto: h, esc };
@@ -30,7 +30,7 @@ export function Visor({ doc, capa, bajo, columnas = 1, maximo = 840, mando, alPa
   const s = useRef<HTMLDivElement>(null), [pdf, ponPdf] = useState<PDFDocumentProxy | null>(null), [ms, ponMs] = useState<{ w: number; h: number }[]>([]), [libre, ponLibre] = useState(0), [zoom, ponZ] = useState(1), [pag, ponPag] = useState(paginas?.[0] ?? 1), ancla = useRef<{ el: Element; fx: number; fy: number; cx: number; cy: number } | null>(null), z = useRef(zoom); z.current = zoom;
   const total = doc.paginas.value, lista = paginas ?? Array.from({ length: total }, (_, i) => i + 1);
   useEffect(() => {
-    let vivo = true; ponPdf(null); ponMs([]); (async () => { const p = await pdfDe(doc); const v = (await p.getPage(1)).getViewport({ scale: 1 }); if (!vivo) return; const l = Array.from({ length: p.numPages }, () => ({ w: v.width, h: v.height })); ponMs(l); ponPdf(p); for (let i = 2; i <= p.numPages; i++) { const q = (await p.getPage(i)).getViewport({ scale: 1 }); if (!vivo) return; l[i - 1] = { w: q.width, h: q.height }; if (i % 60 === 0) ponMs([...l]); } if (p.numPages > 1) ponMs([...l]); })().catch(() => {}); return () => { vivo = false; };
+    let vivo = true; (async () => { const p = await pdfDe(doc); const v = (await p.getPage(1)).getViewport({ scale: 1 }); if (!vivo) return; const l = Array.from({ length: p.numPages }, () => ({ w: v.width, h: v.height })); ponMs(l); ponPdf(p); for (let i = 2; i <= p.numPages; i++) { const q = (await p.getPage(i)).getViewport({ scale: 1 }); if (!vivo) return; l[i - 1] = { w: q.width, h: q.height }; if (i % 60 === 0) ponMs([...l]); } if (p.numPages > 1) ponMs([...l]); })().catch(() => {}); return () => { vivo = false; };
   }, [doc.datos]);
   useLayoutEffect(() => { const e = s.current!, m = () => ponLibre(e.clientWidth); m(); const o = new ResizeObserver(m); o.observe(e); return () => o.disconnect(); }, []);
   const cuenta = new Map<number, number>(); for (const m of ms) cuenta.set(Math.round(m.w), (cuenta.get(Math.round(m.w)) ?? 0) + 1); const wr = [...cuenta].sort((a, b) => b[1] - a[1])[0]?.[0] ?? 595, hr = ms.find((m) => Math.round(m.w) === wr)?.h ?? 842, mg = libre < 700 ? 12 : 26, dispo = Math.max(120, libre - mg * 2), cols = Math.min(columnas, lista.length);
