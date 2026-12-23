@@ -50,10 +50,11 @@ export function bytesFuente(f: Familia, negrita = false, cursiva = false) {
   return p;
 }
 const puestas = new WeakMap<PDFDocument, Map<string, Promise<PDFFont>>>();
-export function fuente(d: PDFDocument, f: Familia = 'sans', negrita = false, cursiva = false): Promise<PDFFont> {
+/** `lisa`: sin ligaduras ni ajustes entre letras, para que cada carácter mida siempre lo mismo. */
+export function fuente(d: PDFDocument, f: Familia = 'sans', negrita = false, cursiva = false, lisa = false): Promise<PDFFont> {
   let m = puestas.get(d); if (!m) { m = new Map(); puestas.set(d, m); d.registerFontkit(fontkit as any); }
-  const k = `${f}${+negrita}${+cursiva}`; let p = m.get(k);
-  if (!p) { p = bytesFuente(f, negrita, cursiva).then((b) => d.embedFont(b, { subset: true })); m.set(k, p); }
+  const k = `${f}${+negrita}${+cursiva}${+lisa}`; let p = m.get(k);
+  if (!p) { p = bytesFuente(f, negrita, cursiva).then((b) => d.embedFont(b, { subset: true, ...(lisa ? { features: { liga: false, clig: false, calt: false, dlig: false, hlig: false, kern: false, ccmp: false, locl: false } as any } : {}) })); m.set(k, p); }
   return p;
 }
 /** Quita lo que la fuente no sabe dibujar para que no falle el guardado. */
