@@ -156,5 +156,11 @@ export async function recortar(b: Uint8Array, rs: Recorte[]): Promise<Uint8Array
   for (const r of rs) { const p = ps[r.pag - 1], v = visual(p), a = aplica(v.aUsuario, r.x * v.ancho, (1 - r.y - r.h) * v.alto), z = aplica(v.aUsuario, (r.x + r.w) * v.ancho, (1 - r.y) * v.alto), x = Math.min(a[0], z[0]), y = Math.min(a[1], z[1]), w = Math.abs(z[0] - a[0]), h = Math.abs(z[1] - a[1]); p.setMediaBox(x, y, w, h); p.setCropBox(x, y, w, h); for (const k of ['TrimBox', 'BleedBox', 'ArtBox']) p.node.delete(PDFName.of(k)); }
   return guardar(d);
 }
+/** Endereza el contenido de una página: `grados` es lo que está caída hacia la derecha. */
+export async function inclinar(b: Uint8Array, gs: { pag: number; grados: number }[]): Promise<Uint8Array> {
+  const d = await cargar(b), ps = d.getPages(), c = d.context;
+  for (const g of gs) { const p = ps[g.pag - 1], v = visual(p), [x, y] = aplica(v.aUsuario, v.ancho / 2, v.alto / 2), a = (g.grados * Math.PI) / 180, k = Math.cos(a), s = Math.sin(a), n = (q: number) => q.toFixed(6); p.node.normalize(); (p.node as any).wrapContentStreams(c.register(c.flateStream(`q ${n(k)} ${n(s)} ${n(-s)} ${n(k)} ${n(x - x * k + y * s)} ${n(y - x * s - y * k)} cm\n`)), c.register(c.flateStream('\nQ\n'))); }
+  return guardar(d);
+}
 export async function medidas(b: Uint8Array) { return (await cargar(b)).getPages().map((p) => { const v = visual(p); return { ancho: v.ancho, alto: v.alto, giro: v.giro }; }); }
 export { N };

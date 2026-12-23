@@ -33,7 +33,7 @@ export async function abrirPdfjs(datos: Blob, clave?: string): Promise<PDFDocume
 
 let turno: Promise<unknown> = Promise.resolve();
 /** Pinta una página en un lienzo con el ancho dado (en píxeles reales). Los pintados van en fila. */
-export function pintar(pagina: PDFPageProxy, lienzo: HTMLCanvasElement, ancho: number, { giro = 0, fondo = '#fff', conAnotaciones = true, vivo = () => true as boolean } = {}): Promise<boolean> {
+export function pintar(pagina: PDFPageProxy, lienzo: HTMLCanvasElement, ancho: number, { giro = 0, fondo = '#fff', conAnotaciones = true, sinCampos = false, vivo = () => true as boolean } = {}): Promise<boolean> {
   const tarea = async () => {
     if (!vivo()) return false;
     const l = await pdfjs();
@@ -41,7 +41,7 @@ export function pintar(pagina: PDFPageProxy, lienzo: HTMLCanvasElement, ancho: n
     const vp = pagina.getViewport({ scale: ancho / base.width, rotation: (pagina.rotate + giro) % 360 });
     const tmp = document.createElement('canvas');
     tmp.width = Math.max(1, Math.round(vp.width)); tmp.height = Math.max(1, Math.round(vp.height));
-    await pagina.render({ canvas: tmp, viewport: vp, background: fondo, annotationMode: conAnotaciones ? l.AnnotationMode.ENABLE : l.AnnotationMode.DISABLE }).promise;
+    await pagina.render({ canvas: tmp, viewport: vp, background: fondo, annotationMode: !conAnotaciones ? l.AnnotationMode.DISABLE : sinCampos ? l.AnnotationMode.ENABLE_FORMS : l.AnnotationMode.ENABLE }).promise;
     if (!vivo()) return false;
     lienzo.width = tmp.width; lienzo.height = tmp.height;
     lienzo.getContext('2d')!.drawImage(tmp, 0, 0);

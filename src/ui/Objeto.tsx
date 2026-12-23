@@ -1,0 +1,39 @@
+// Pieza colocada sobre una página: se mueve, cambia de tamaño y gira con ratón, dedo o teclado.
+import type { ComponentChildren } from 'preact';
+import { useRef } from 'preact/hooks';
+import { signal } from '@preact/signals';
+import { acota } from '../nucleo/util';
+import type { Vista } from './Visor';
+
+export interface Rect { x: number; y: number; w: number; h: number; giro?: number }
+/** Guías que aparecen al alinear con el centro o con otra pieza. */
+export const guias = signal<{ pag: number; x?: number; y?: number } | null>(null);
+export const Guias = ({ v }: { v: Vista }) => { const g = guias.value; return g?.pag === v.n ? <>{g.x !== undefined && <i class="guia v" style={{ left: g.x * v.esc + 'px' }} />}{g.y !== undefined && <i class="guia h" style={{ top: g.y * v.esc + 'px' }} />}</> : null; };
+type Asas = 'todas' | 'esquinas' | 'lados' | 'extremos' | 'nada';
+const PUNTOS: Record<Exclude<Asas, 'extremos' | 'nada'>, [number, number][]> = { todas: [[-1, -1], [0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0]], esquinas: [[-1, -1], [1, -1], [1, 1], [-1, 1]], lados: [[1, 0], [-1, 0]] };
+interface P { v: Vista; r: Rect; sel: boolean; elige: (sumar: boolean) => void; empieza?: () => void; cambia: (r: Rect) => void; termina?: () => void; asas?: Asas; razon?: boolean; gira?: boolean; min?: number; nombre: string; clase?: string; children?: ComponentChildren; alDoble?: () => void; imanes?: () => { xs: number[]; ys: number[] }; quieto?: boolean; menu?: ComponentChildren; estilo?: Record<string, string | number>; datos?: string }
+export function Objeto({ v, r, sel, elige, empieza, cambia, termina, asas = 'todas', razon, gira, min = 8, nombre, clase = '', children, alDoble, imanes, quieto, menu, estilo, datos }: P) {
+  const caja = useRef<HTMLDivElement>(null), ult = useRef(0), { esc, ancho: W, alto: H } = v;
+  /** Sigue el puntero hasta soltarlo y entrega posiciones en puntos de la página. */
+  const sigue = (e: PointerEvent, mueve: (x: number, y: number, e: PointerEvent) => void) => {
+    e.preventDefault(); e.stopPropagation(); const papel = caja.current!.closest('.visor-capa')!, id = e.pointerId; let vivo = false; const x0 = e.clientX, y0 = e.clientY;
+    const m = (k: PointerEvent) => { if (k.pointerId !== id) return; if (!vivo) { if (Math.hypot(k.clientX - x0, k.clientY - y0) < 3) return; vivo = true; empieza?.(); document.documentElement.classList.add('arrastrando'); } const q = papel.getBoundingClientRect(); mueve((k.clientX - q.left) / esc, (k.clientY - q.top) / esc, k); };
+    const f = (k: PointerEvent) => { if (k.pointerId !== id) return; removeEventListener('pointermove', m); removeEventListener('pointerup', f); removeEventListener('pointercancel', f); document.documentElement.classList.remove('arrastrando'); guias.value = null; if (vivo) termina?.(); };
+    addEventListener('pointermove', m); addEventListener('pointerup', f); addEventListener('pointercancel', f);
+  };
+  const punto = (e: PointerEvent) => { const q = caja.current!.closest('.visor-capa')!.getBoundingClientRect(); return [(e.clientX - q.left) / esc, (e.clientY - q.top) / esc] as const; };
+  const baja = (e: PointerEvent) => {
+    if (e.button || quieto) return; if (e.pointerType !== 'mouse' && !sel) return; const ahora = performance.now(); if (ahora - ult.current < 320 && alDoble && sel) { ult.current = 0; e.preventDefault(); e.stopPropagation(); alDoble(); return; } ult.current = ahora;
+    if (!sel) elige(e.shiftKey || e.ctrlKey || e.metaKey); const [px, py] = punto(e), a = { ...r }, im = imanes?.() ?? { xs: [], ys: [] }, xs = [W / 2, ...im.xs], ys = [H / 2, ...im.ys], T = 5 / esc;
+    sigue(e, (x, y, k) => { let nx = a.x + x - px, ny = a.y + y - py; if (k.shiftKey) { if (Math.abs(x - px) > Math.abs(y - py)) ny = a.y; else nx = a.x; } let gx: number | undefined, gy: number | undefined; if (!a.giro && !k.altKey) { let d = T; for (const c of xs) for (const o of [0, a.w / 2, a.w]) if (Math.abs(nx + o - c) < d) { d = Math.abs(nx + o - c); gx = c; } if (gx !== undefined) { const o = [0, a.w / 2, a.w].sort((p, q) => Math.abs(nx + p - gx!) - Math.abs(nx + q - gx!))[0]; nx = gx - o; } d = T; for (const c of ys) for (const o of [0, a.h / 2, a.h]) if (Math.abs(ny + o - c) < d) { d = Math.abs(ny + o - c); gy = c; } if (gy !== undefined) { const o = [0, a.h / 2, a.h].sort((p, q) => Math.abs(ny + p - gy!) - Math.abs(ny + q - gy!))[0]; ny = gy - o; } } guias.value = gx !== undefined || gy !== undefined ? { pag: v.n, x: gx, y: gy } : null; cambia({ ...a, x: acota(nx, -a.w / 2, W - a.w / 2), y: acota(ny, -a.h / 2, H - a.h / 2) }); });
+  };
+  const estira = (hx: number, hy: number) => (e: PointerEvent) => {
+    if (e.button) return; const a = { ...r }, t = ((a.giro ?? 0) * Math.PI) / 180, c = Math.cos(t), s = Math.sin(t), cx = a.x + a.w / 2, cy = a.y + a.h / 2, ax = (-hx * a.w) / 2, ay = (-hy * a.h) / 2, AX = cx + ax * c - ay * s, AY = cy + ax * s + ay * c, q = punto(e), lx0 = (q[0] - AX) * c + (q[1] - AY) * s, ly0 = -(q[0] - AX) * s + (q[1] - AY) * c;
+    sigue(e, (x, y, k) => { const lx = (x - AX) * c + (y - AY) * s - lx0 + hx * a.w, ly = -(x - AX) * s + (y - AY) * c - ly0 + hy * a.h; let w = hx ? Math.max(min, lx * hx) : a.w, h = hy ? Math.max(min, ly * hy) : a.h; if (razon !== k.shiftKey && hx && hy) { const f = Math.max(w / a.w, h / a.h); w = a.w * f; h = a.h * f; } else if (razon && !k.shiftKey) { if (hx) h = (a.h * w) / a.w; else w = (a.w * h) / a.h; } const ox = (hx * w) / 2, oy = (hy * h) / 2, nx = AX + ox * c - oy * s, ny = AY + ox * s + oy * c; cambia({ ...a, x: nx - w / 2, y: ny - h / 2, w, h }); });
+  };
+  const giraE = (e: PointerEvent) => { if (e.button) return; const a = { ...r }, cx = a.x + a.w / 2, cy = a.y + a.h / 2; sigue(e, (x, y, k) => { let g = (Math.atan2(y - cy, x - cx) * 180) / Math.PI + 90; g = ((g % 360) + 360) % 360; if (k.shiftKey) g = Math.round(g / 15) * 15; else for (const n of [0, 45, 90, 135, 180, 225, 270, 315, 360]) if (Math.abs(g - n) < 3) g = n; cambia({ ...a, giro: Math.round(g % 360) }); }); };
+  const tecla = (e: KeyboardEvent) => { if (e.target !== e.currentTarget) return; if (e.key === 'Enter' && alDoble) { e.preventDefault(); alDoble(); return; } const d = ({ ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] } as Record<string, number[]>)[e.key]; if (!d || quieto) return; e.preventDefault(); const k = e.shiftKey ? 10 : 1; if (!sel) elige(false); empieza?.(); cambia({ ...r, x: acota(r.x + d[0] * k, -r.w / 2, W - r.w / 2), y: acota(r.y + d[1] * k, -r.h / 2, H - r.h / 2) }); termina?.(); };
+  const px = (n: number) => n * esc + 'px', cur = (hx: number, hy: number) => { const a = (((Math.atan2(hy, hx) * 180) / Math.PI + (r.giro ?? 0) + 382.5) % 180) / 45; return ['ew', 'nwse', 'ns', 'nesw'][Math.floor(a) % 4] + '-resize'; };
+  return <div ref={caja} class={`objeto ${sel ? 'sel' : ''} ${quieto ? 'quieto' : ''} ${clase}`} data-ob={datos} style={{ left: px(r.x), top: px(r.y), width: px(r.w), height: px(r.h), transform: r.giro ? `rotate(${r.giro}deg)` : undefined, ...estilo }} tabIndex={0} {...({ role: 'group' } as any)} aria-label={nombre} onPointerDown={baja} onClick={(e) => { e.stopPropagation(); if (!sel && !quieto) elige(e.shiftKey || e.ctrlKey || e.metaKey); }} onKeyDown={tecla} onFocus={(e) => { if (!sel && !quieto && e.currentTarget.matches(':focus-visible')) elige(false); }}>{children}
+    {sel && !quieto && <>{asas !== 'extremos' && asas !== 'nada' && PUNTOS[asas].map(([hx, hy]) => <i key={`${hx}${hy}`} class="asa" style={{ left: `${(hx + 1) * 50}%`, top: `${(hy + 1) * 50}%`, cursor: cur(hx, hy) }} onPointerDown={estira(hx, hy)} />)}{gira && <i class="asa giro" onPointerDown={giraE} />}{menu && <div class="objeto-menu" style={{ transform: `translateX(-50%) rotate(${-(r.giro ?? 0)}deg)` }} onPointerDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>{menu}</div>}</>}</div>;
+}

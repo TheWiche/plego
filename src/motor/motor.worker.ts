@@ -50,6 +50,7 @@ const crear = (avance: Av) => ({
     if (!cand.length) throw new Aviso('No se ha encontrado ninguna página recuperable en este archivo.');
     cand.sort((x, y) => y.n - x.n); const g = cand[0]; if (!notas.length) notas.push('No se han encontrado daños: se ha reescrito el archivo con una estructura limpia'); notas.push(`Método que ha funcionado: ${g.via}`); return { bytes: g.b, notas, paginas: g.n };
   },
+  inclinar: (b: Uint8Array, g: { pag: number; grados: number }[]) => pag.inclinar(b, g),
   async capaOcr(b: Uint8Array, capas: { pag: number; palabras: Palabra[] }[]) { const d = await cargar(b), p = d.getPages(); for (const c of capas) ponerCapa(d, p[c.pag - 1], c.palabras); return guardar(d); },
   async letras(b: Uint8Array, pagina: number) { const d = await DocPdfium.abrir(b); try { return d.letras(pagina - 1); } finally { d.cerrar(); } },
   /** Número de caracteres por página: sirve para saber si es un escaneo. */

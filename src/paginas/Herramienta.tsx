@@ -19,6 +19,7 @@ import { TALLERES } from '../taller';
 import type { Salida, Taller } from '../taller/tipos';
 import { ejemplo } from '../nucleo/ejemplo';
 import '../estilos/herramienta.css';
+import '../estilos/visor.css';
 
 type Fase = 'soltar' | 'ajustar' | 'haciendo' | 'hecho';
 class Red extends Component<{ children: ComponentChildren; al: () => void }, { mal: boolean }> { state = { mal: false }; static getDerivedStateFromError() { return { mal: true }; } componentDidCatch(e: unknown) { console.error(e); } render() { return this.state.mal ? <div class="taller-mesa tapete" style="display:grid;place-content:center;gap:14px;text-align:center;padding:30px"><h2>Algo se ha torcido aquí</h2><p>El archivo sigue intacto en tu dispositivo.</p><button class="boton coral" onClick={() => { this.setState({ mal: false }); this.props.al(); }}>Empezar de nuevo</button></div> : this.props.children; } }
