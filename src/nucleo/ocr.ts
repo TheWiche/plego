@@ -36,7 +36,7 @@ function ordena(blocks: any[] | null, esc: number): { palabras: Palabra[]; segur
 }
 export interface OpOcr { idiomas: string[]; enderezar?: boolean; paginas?: number[]; avance?: (f: number | null, t?: string) => void; senal?: AbortSignal; alLeer?: (l: Leida) => void }
 /** Páginas que no tienen texto que se pueda seleccionar. */
-export async function sinTexto(b: Uint8Array): Promise<number[]> { return (await motor().cuentaTexto(b, 5000)).map((n, i) => (n < 12 ? i + 1 : 0)).filter(Boolean); }
+export const sinTexto = (b: Uint8Array): Promise<number[]> => motor().mudas(b);
 /** Lee las páginas indicadas y devuelve el PDF con su capa de texto. */
 export async function ocrPdf(b: Uint8Array, { idiomas, enderezar, paginas, avance = () => {}, senal, alLeer }: OpOcr): Promise<{ bytes: Uint8Array; leidas: Leida[] }> {
   const ps = paginas ?? (await sinTexto(b)); if (!ps.length) return { bytes: b, leidas: [] }; const corta = () => { suelta(); cancelarMotor(); }; senal?.addEventListener('abort', corta, { once: true });

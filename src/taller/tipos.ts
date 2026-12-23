@@ -19,7 +19,7 @@ export interface Taller<O = any> {
   /** Sustituye el interior de la hoja inicial */
   Inicio?: FunctionComponent<{ alSoltar: (f: File[]) => void; ocupado: boolean; ponDocs: (d: Doc[]) => void }>;
   /** Pantalla propia en lugar del resultado normal */
-  Final?: FunctionComponent<{ salida: Salida; docs: Doc[]; op: O; pon: (p: Partial<O>) => void; otra: () => void; h: Herramienta }>;
+  Final?: FunctionComponent<{ salida: Salida; docs: Doc[]; op: O; pon: (p: Partial<O>) => void; otra: () => void; ajusta: () => void; h: Herramienta }>;
   falta?: (docs: Doc[], op: O) => string | null | undefined | false;
   etiqueta?: (docs: Doc[], op: O) => string;
   hace: (docs: Doc[], op: O, c: Contexto) => Promise<Salida>;

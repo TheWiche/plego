@@ -55,6 +55,10 @@ const crear = (avance: Av) => ({
   async letras(b: Uint8Array, pagina: number) { const d = await DocPdfium.abrir(b); try { return d.letras(pagina - 1); } finally { d.cerrar(); } },
   /** Número de caracteres por página: sirve para saber si es un escaneo. */
   async cuentaTexto(b: Uint8Array, max = 400) { const d = await DocPdfium.abrir(b); try { return Array.from({ length: Math.min(d.paginas, max) }, (_, i) => d.conPagina(i, (p) => { const t = d.m.FPDFText_LoadPage(p), n = d.m.FPDFText_CountChars(t); d.m.FPDFText_ClosePage(t); return n; })); } finally { d.cerrar(); } },
+  /** Páginas con algo pintado pero sin texto legible: son las que necesitan OCR. */
+  async mudas(b: Uint8Array, max = 3000): Promise<number[]> {
+    const d = await DocPdfium.abrir(b), out: number[] = []; try { const n = Math.min(d.paginas, max); for (let i = 0; i < n; i++) if (d.conPagina(i, (p) => { const t = d.m.FPDFText_LoadPage(p), c = Math.min(4000, d.m.FPDFText_CountChars(t)); let bien = 0, mal = 0; for (let k = 0; k < c; k++) { const u = d.m.FPDFText_GetUnicode(t, k); if (u <= 32 && u !== 0) continue; if (u === 0 || u === 0xfffd || u === 0xfffe || (u >= 0xe000 && u <= 0xf8ff) || (u >= 0x7f && u < 0xa0)) mal++; else bien++; } d.m.FPDFText_ClosePage(t); return (bien < 12 || (mal > 30 && mal > bien * 0.6)) && d.m.FPDFPage_CountObjects(p) > 0; })) out.push(i + 1); return out; } finally { d.cerrar(); }
+  },
   // ── Editar
   numerar: (b: Uint8Array, o: pag.OpNumerar) => pag.numerar(b, o, avance),
   marcar: (b: Uint8Array, o: pag.OpMarca) => pag.marcar(b, o, avance),
