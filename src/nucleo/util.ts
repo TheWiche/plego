@@ -51,3 +51,4 @@ export async function enCola<T, R>(xs: T[], n: number, f: (x: T, i: number) => P
 }
 export class Aviso extends Error {} // Error con texto pensado para la persona
 export class Cancelado extends Error { constructor() { super('Cancelado'); } }
+export const limpiaNombre = (n: string) => n.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 150);

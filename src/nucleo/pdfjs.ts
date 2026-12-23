@@ -33,7 +33,7 @@ export async function abrirPdfjs(datos: Blob, clave?: string): Promise<PDFDocume
 
 let turno: Promise<unknown> = Promise.resolve();
 /** Pinta una página en un lienzo con el ancho dado (en píxeles reales). Los pintados van en fila. */
-export function pintar(pagina: PDFPageProxy, lienzo: HTMLCanvasElement, ancho: number, { giro = 0, fondo = '#fff', conAnotaciones = true, vivo = () => true } = {}): Promise<boolean> {
+export function pintar(pagina: PDFPageProxy, lienzo: HTMLCanvasElement, ancho: number, { giro = 0, fondo = '#fff', conAnotaciones = true, vivo = () => true as boolean } = {}): Promise<boolean> {
   const tarea = async () => {
     if (!vivo()) return false;
     const l = await pdfjs();

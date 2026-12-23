@@ -1,0 +1,22 @@
+.escena { overflow: visible; & g, & path { transform-box: fill-box; transform-origin: center; } }
+/* En reposo se ve el resultado; el gesto se repite al señalar, enfocar o al pasar por el centro en táctil. */
+.anima:is(:hover, :focus-visible, .mira) .escena, .escena.viva {
+  & .g-viene { animation: g-viene 2.8s var(--d, 0s) infinite var(--sal); } & .g-salta { animation: g-salta 2.8s infinite var(--sal); } & .g-brota { animation: g-brota 2.8s var(--d, 0s) infinite var(--suave); } & .g-traza { stroke-dasharray: 1; animation: g-traza 2.8s var(--d, 0s) infinite var(--sal); }
+  & .g-corta { stroke-dasharray: .07; animation: g-corta 2.8s infinite linear; } & .g-late { animation: g-late 1.4s infinite ease-in-out; } & .g-cae { animation: g-cae 2.8s infinite ease-in; } & .g-barre { animation: g-barre 2.4s infinite ease-in-out; } & .g-parpadea { animation: g-parpadea 1s infinite steps(1); }
+  & .g-escribe { animation: g-escribe 2.8s infinite ease-in-out; } & .g-estampa { animation: g-estampa 2.8s infinite var(--sal); } & .g-cierra { animation: g-cierra 2.6s infinite var(--suave); } & .g-abre { animation: g-abre 2.6s infinite var(--suave); } & .g-aprieta { animation: g-aprieta 2.8s infinite var(--sal); } & .g-encoge { animation: g-encoge 2.8s infinite var(--sal); } & .g-viaja { animation: g-viaja 3.4s infinite ease-in-out; }
+}
+.escena .g-corta { stroke-dasharray: .07; } .escena .g-cae { opacity: .35; } .escena .g-abre { transform: translateY(-5px) rotate(18deg); transform-origin: 90% 100%; } .escena .g-aprieta { transform: scaleX(.8); } .escena .g-escribe { transform: none; }
+@keyframes g-viene { 0%, 8% { transform: translate(var(--x, 0), var(--y, 0)) rotate(var(--r, 0deg)) scale(var(--s, 1)); opacity: var(--o, 1); } 38%, 88% { transform: none; opacity: 1; } 100% { transform: translate(var(--x, 0), var(--y, 0)) rotate(var(--r, 0deg)) scale(var(--s, 1)); opacity: var(--o, 1); } }
+@keyframes g-salta { 0%, 8% { transform: translateX(var(--x)); } 24% { transform: translate(calc(var(--x) / 2), -13px); } 40%, 88% { transform: none; } 100% { transform: translateX(var(--x)); } }
+@keyframes g-brota { 0%, 12% { transform: scale(0); } 34%, 90% { transform: none; } 100% { transform: scale(0); } }
+@keyframes g-traza { 0%, 10% { stroke-dashoffset: 1; opacity: 0; } 11% { opacity: 1; } 42%, 90% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+@keyframes g-corta { to { stroke-dashoffset: -.56; } } @keyframes g-late { 50% { transform: translateX(4px); } }
+@keyframes g-cae { 0%, 22% { transform: none; opacity: 1; } 60%, 84% { transform: translateY(34px) rotate(24deg) scale(.4); opacity: 0; } 100% { transform: none; opacity: 1; } }
+@keyframes g-barre { 0%, 100% { transform: translateY(-26px); } 50% { transform: translateY(22px); } } @keyframes g-parpadea { 50% { opacity: 0; } }
+@keyframes g-escribe { 0%, 10% { transform: translate(-22px, 2px); } 18% { transform: translate(-15px, -2px); } 26% { transform: translate(-9px, 3px); } 34% { transform: translate(-4px, -1px); } 42%, 90% { transform: none; } 100% { transform: translate(-22px, 2px); } }
+@keyframes g-estampa { 0%, 10% { transform: scale(1.8); opacity: 0; } 28% { transform: scale(.94); opacity: 1; } 36%, 88% { transform: none; opacity: 1; } 100% { transform: none; opacity: 0; } }
+@keyframes g-cierra { 0%, 12% { transform: translateY(-7px); } 34%, 88% { transform: none; } 100% { transform: translateY(-7px); } }
+@keyframes g-abre { 0%, 14% { transform: none; } 40%, 86% { transform: translateY(-5px) rotate(18deg); } 100% { transform: none; } }
+@keyframes g-aprieta { 0%, 8% { transform: none; } 38%, 88% { transform: scaleX(.8); } 100% { transform: none; } } @keyframes g-encoge { 0%, 8% { transform: none; } 38%, 86% { transform: scale(.9); opacity: .65; } 100% { transform: none; } }
+@keyframes g-viaja { 0% { transform: translateX(-42px) scale(.6); opacity: 0; } 14% { transform: translateX(-42px); opacity: 1; } 34%, 48% { transform: none; } 68%, 86% { transform: translateX(42px); opacity: 1; } 100% { transform: translateX(42px) scale(.6); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .escena * { animation: none !important; } }

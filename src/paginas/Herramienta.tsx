@@ -1,0 +1,58 @@
+// Marco común: soltar → ajustar → llevárselo.
+import { Component, type ComponentChildren } from 'preact';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { CATEGORIAS, porId, type Herramienta as H } from '../herramientas/catalogo';
+import { abrir, type Doc } from '../nucleo/documento';
+import { apunta, recoge } from '../nucleo/bandeja';
+import { enlace } from '../nucleo/ruta';
+import { Aviso, Cancelado, peso, plural } from '../nucleo/util';
+import { cancelarMotor } from '../motor/cliente';
+import { Soltar, criba, useVentana } from '../ui/Soltar';
+import { LineaHerramienta } from '../ui/Cabecera';
+import { Pila } from '../ui/Pila';
+import { Plegado } from '../ui/Plegado';
+import { Resultado } from '../ui/Resultado';
+import { avisar } from '../ui/piezas';
+import { Icono } from '../ui/Icono';
+import { Escena } from '../escenas/Escena';
+import { TALLERES } from '../taller';
+import type { Salida, Taller } from '../taller/tipos';
+import { ejemplo } from '../nucleo/ejemplo';
+import '../estilos/herramienta.css';
+
+type Fase = 'soltar' | 'ajustar' | 'haciendo' | 'hecho';
+class Red extends Component<{ children: ComponentChildren; al: () => void }, { mal: boolean }> { state = { mal: false }; static getDerivedStateFromError() { return { mal: true }; } componentDidCatch(e: unknown) { console.error(e); } render() { return this.state.mal ? <div class="taller-mesa tapete" style="display:grid;place-content:center;gap:14px;text-align:center;padding:30px"><h2>Algo se ha torcido aquí</h2><p>El archivo sigue intacto en tu dispositivo.</p><button class="boton coral" onClick={() => { this.setState({ mal: false }); this.props.al(); }}>Empezar de nuevo</button></div> : this.props.children; } }
+
+export default function Herramienta({ h }: { h: H }) {
+  const [t, ponT] = useState<Taller | null>(null), [docs, ponDocs] = useState<Doc[]>([]), [op, ponOp] = useState<any>(null), [fase, ponFase] = useState<Fase>('soltar'), [abriendo, ponAb] = useState(false), [av, ponAv] = useState<{ f: number | null; t: string }>({ f: null, t: '' }), [salida, ponS] = useState<Salida | null>(null), [panel, ponPanel] = useState(false), corta = useRef<AbortController | null>(null), color = CATEGORIAS[h.cat].color;
+  const estado = useRef({ docs, op, t }); estado.current = { docs, op, t };
+  useEffect(() => { let vivo = true; TALLERES[h.id]().then((m) => { if (!vivo) return; ponT(m.default); estado.current.t = m.default; const b = recoge(); if (b.length) entraDocs(b, m.default); }); return () => { vivo = false; corta.current?.abort(); }; }, []);
+  useEffect(() => { document.documentElement.toggleAttribute('data-taller', fase !== 'soltar'); scrollTo(0, 0); return () => document.documentElement.removeAttribute('data-taller'); }, [fase === 'soltar']);
+  useEffect(() => { if (fase !== 'ajustar' && fase !== 'haciendo') return; const f = (e: BeforeUnloadEvent) => { e.preventDefault(); }; if (fase === 'haciendo') { addEventListener('beforeunload', f); return () => removeEventListener('beforeunload', f); } }, [fase]);
+  const entraDocs = async (ds: Doc[], tl = estado.current.t!) => { const x = estado.current.docs.length ? [...estado.current.docs, ...ds] : ds, r = tl.maximo ? x.slice(0, tl.maximo) : x; if (tl.maximo && x.length > tl.maximo) avisar(`Aquí caben ${tl.maximo} archivos como mucho.`); if (!estado.current.docs.length || !estado.current.op) ponOp(await tl.ini(r)); ponDocs(r); ponFase('ajustar'); if (tl.panelAbierto) ponPanel(true); };
+  const entra = async (fs: File[]) => { const tl = estado.current.t; if (!tl || abriendo) return; ponAb(true); const ok: Doc[] = []; try { for (const f of fs) { try { ok.push(await abrir(f, f.name, { conBloqueo: tl.conBloqueo, sinRevisar: tl.sinRevisar })); } catch (e) { if (e instanceof Cancelado) continue; if (!(e instanceof Aviso)) console.error(e); avisar(e instanceof Aviso ? e.message : `No se ha podido abrir «${f.name}».`, { mal: true }); } } if (ok.length) await entraDocs(ok); } finally { ponAb(false); } };
+  const anade = (fs: File[]) => { if (h.varios) entra(fs); else { ponDocs([]); estado.current.docs = []; entra(fs.slice(0, 1)); } };
+  const cambia = (d: Doc[]) => { ponDocs(d); if (!d.length) { ponFase('soltar'); ponOp(null); } }, pon = (p: any) => ponOp((o: any) => ({ ...o, ...p }));
+  const otra = () => { corta.current?.abort(); ponS(null); ponDocs([]); ponOp(null); ponFase('soltar'); estado.current = { ...estado.current, docs: [], op: null }; };
+  const lanza = async () => {
+    const { docs: ds, op: o, t: tl } = estado.current; if (!tl) return; const f = tl.falta?.(ds, o); if (f) { avisar(f, { mal: true }); if (matchMedia('(max-width: 900px)').matches) ponPanel(true); return; } const c = new AbortController(); corta.current = c; ponAv({ f: null, t: '' }); ponPanel(false); ponFase('haciendo');
+    try { const s = await tl.hace(ds, o, { senal: c.signal, avance: (x, tx) => { if (!c.signal.aborted) ponAv((a) => ({ f: x, t: tx ?? a.t })); } }); if (c.signal.aborted) return; ponS(s); ponFase('hecho'); apunta(h.id); }
+    catch (e) { if (c.signal.aborted || e instanceof Cancelado) { ponFase('ajustar'); return; } if (!(e instanceof Aviso)) console.error(e); ponFase('ajustar'); avisar(e instanceof Aviso ? e.message : /memory|allocation|quota/i.test(String(e)) ? 'A este dispositivo no le queda memoria para un archivo así. Prueba con menos páginas.' : 'No ha salido bien. Tu archivo está intacto: cambia algún ajuste y vuelve a intentarlo.', { mal: true }); }
+  };
+  const cancela = () => { corta.current?.abort(); cancelarMotor(); ponFase('ajustar'); };
+  useVentana((fs) => { const x = criba(fs, h.acepta, h.varios); if (x.length) anade(x); }, fase === 'ajustar');
+  if (fase === 'soltar') return <Entrada {...{ h, t, entra, abriendo, ponDocs: (d: Doc[]) => { entraDocs(d); } }} />;
+  const p = { h, docs, op, pon, cambia, anade, lanza }, Mesa = t!.Mesa, Panel = t!.Panel, falta = op ? t!.falta?.(docs, op) : null, Final = t!.Final;
+  return <Red al={otra}><main id="principal" class={`taller c-${color} f-${fase} ${Panel && fase !== 'hecho' ? 'con-panel' : ''} ${panel ? 'panel-abierto' : ''} ${t!.fija ? 'fija' : ''}`}>
+    <div class="taller-barra"><button class="redondo" aria-label="Salir de la herramienta" onClick={otra}><Icono n="atras" /></button><span class="taller-escena"><Escena id={h.id} alto={34} /></span><h1>{h.nombre}</h1><span class="taller-info">{docs.length === 1 ? docs[0].nombre : plural(docs.length, 'archivo')}<small>{docs.some((d) => d.paginas.value) && ` · ${plural(docs.reduce((a, d) => a + d.paginas.value, 0), 'página')}`} · {peso(docs.reduce((a, d) => a + d.peso, 0))}</small></span></div>
+    <div class="taller-mesa tapete" data-corre>{fase === 'hecho' && salida ? Final ? <Final {...{ salida, docs, op, pon, otra, h }} /> : <Resultado salida={salida} h={h} otra={otra} ajusta={() => ponFase('ajustar')} /> : <div class="taller-dentro" inert={fase === 'haciendo'}>{op && (Mesa ? <Mesa {...p} /> : <Pila {...p} />)}</div>}{fase === 'haciendo' && <div class="taller-velo"><Plegado f={av.f} texto={av.t} cancela={cancela} /></div>}</div>
+    {fase !== 'hecho' && op && <aside class={`taller-panel ${Panel ? '' : 'solo-boton'}`} aria-label="Ajustes" inert={fase === 'haciendo'}>{Panel && <div class="panel-ops" id="ops"><div><div class="panel-dentro"><Panel {...p} /></div></div></div>}<div class="panel-pie">{Panel && <button class="boton panel-abre" aria-expanded={panel} aria-controls="ops" onClick={() => ponPanel(!panel)}><Icono n={panel ? 'abajo' : 'ajustes'} />{panel ? 'Cerrar' : 'Ajustes'}</button>}<button class={`boton pri grande crece ${falta ? 'falta' : ''}`} onClick={lanza}>{t!.etiqueta?.(docs, op) ?? h.accion}<Icono n="sigue" /></button></div></aside>}
+  </main></Red>;
+}
+function Entrada({ h, t, entra, abriendo, ponDocs }: { h: H; t: Taller | null; entra: (f: File[]) => void; abriendo: boolean; ponDocs: (d: Doc[]) => void }) {
+  const c = CATEGORIAS[h.cat], Inicio = t?.Inicio, relacionadas = useMemo(() => h.luego.map((i) => porId.get(i)!), [h]);
+  return <main id="principal" class={`entrada c-${c.color}`}><section class="entrada-cab"><div class="ancho"><div class="entrada-texto"><p class="entrada-cat"><a href={enlace('/#' + h.cat)}>{c.nombre}</a></p><h1>{h.nombre}</h1><p class="entrada-intro">{h.intro}</p><Escena id={h.id} alto={150} izq viva /></div>
+    <div class="entrada-hoja">{Inicio ? <Inicio alSoltar={entra} ocupado={abriendo} ponDocs={ponDocs} /> : <Soltar acepta={h.acepta} varios={h.varios} alSoltar={entra} ocupado={abriendo} ejemplo={async () => entra(await ejemplo(h))} />}</div></div></section>
+    <section class="ancho triptico-s" aria-label="Cómo funciona"><ol class="triptico">{h.pasos.map((p, i) => <li key={i}><span>{i + 1}</span><p>{p}</p></li>)}</ol></section>
+    <section class="ancho entrada-mas"><div><h2>Bueno saberlo</h2><ul class="trucos">{h.consejos.map((x) => <li key={x}>{x}</li>)}</ul>{h.red && <p class="nota" style="margin-top:22px;background:var(--papel)"><Icono n="mundo" t={20} /><span>{h.red}</span></p>}</div><div><h2>Suele venir después</h2><div class="entrada-luego">{relacionadas.map((x) => <LineaHerramienta key={x.id} h={x} />)}</div></div></section></main>;
+}
