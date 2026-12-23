@@ -4,6 +4,7 @@ import { N, cargar, enVisual, fuente, guardar, legible, visual, aplica, type Fam
 import { hexRgb, rangoOrdenado, sinExt } from '../nucleo/util';
 import { qpdfUno } from './qpdf';
 import { escribirMarcadores, leerMarcadores, type Marcador } from './marcadores';
+import { coloca, pngDirecto, type Directo } from './png';
 
 type Avance = (f: number, t?: string) => void;
 export interface Pieza { bytes: Uint8Array; nombre: string; imagen?: boolean; giro?: number }
@@ -72,7 +73,7 @@ export async function partirPorPeso(b: Uint8Array, max: number, avance?: Avance)
 }
 
 // ─────────── Imágenes
-export interface ImagenLista { bytes: Uint8Array; giro: number }
+export interface ImagenLista { bytes: Uint8Array; giro: number; /** medidas propias de su página */ hoja?: { ancho: number; alto: number } }
 export interface OpImagenes { papel: { ancho: number; alto: number } | null; orientacion: 'auto' | 'vertical' | 'horizontal'; margen: number; separar: boolean }
 /** Orientación EXIF de un JPEG (1 si no consta). */
 export function exif(b: Uint8Array) {
@@ -91,14 +92,15 @@ export async function imagenesAPdf(xs: ImagenLista[], op: OpImagenes, avance?: A
   const docs: PDFDocument[] = []; let d: PDFDocument | null = null;
   for (let i = 0; i < xs.length; i++) {
     avance?.(i / xs.length, `Imagen ${i + 1} de ${xs.length}`); if (!d || op.separar) docs.push((d = await PDFDocument.create()));
-    const b = xs[i].bytes, jpg = b[0] === 0xff && b[1] === 0xd8; let img: PDFImage; try { img = jpg ? await d.embedJpg(b) : await d.embedPng(b); } catch { throw new Error('No se puede leer una de las imágenes'); }
+    const b = xs[i].bytes, jpg = b[0] === 0xff && b[1] === 0xd8; const dir = jpg ? null : pngDirecto(d, b); let img: PDFImage | Directo; try { img = dir ?? (jpg ? await d.embedJpg(b) : await d.embedPng(b)); } catch { throw new Error('No se puede leer una de las imágenes'); }
     const o = jpg ? exif(b) : 1, girado = ({ 3: 180, 6: 90, 8: 270 } as Record<number, number>)[o] ?? 0, g = (girado + xs[i].giro + 360) % 360, w = g % 180 ? img.height : img.width, h = g % 180 ? img.width : img.height;
-    let W: number, H: number; const mg = op.margen;
-    if (!op.papel) { const k = 72 / 150; W = w * k + 2 * mg; H = h * k + 2 * mg; const lim = 14000 / Math.max(W, H); if (lim < 1) { W *= lim; H *= lim; } }
+    let W: number, H: number; const mg = op.margen, pr = xs[i].hoja;
+    if (pr) { W = pr.ancho; H = pr.alto; } else if (!op.papel) { const k = 72 / 150; W = w * k + 2 * mg; H = h * k + 2 * mg; const lim = 14000 / Math.max(W, H); if (lim < 1) { W *= lim; H *= lim; } }
     else { const [a, z] = [Math.min(op.papel.ancho, op.papel.alto), Math.max(op.papel.ancho, op.papel.alto)], hor = op.orientacion === 'horizontal' || (op.orientacion === 'auto' && w > h); W = hor ? z : a; H = hor ? a : z; }
     const p = d.addPage([W, H]), k = Math.min((W - 2 * mg) / w, (H - 2 * mg) / h), iw = w * k, ih = h * k, x = (W - iw) / 2, y = (H - ih) / 2;
-    // drawImage gira en sentido antihorario alrededor de su esquina inferior izquierda
-    if (g === 90) p.drawImage(img, { x, y: y + ih, width: ih, height: iw, rotate: degrees(-90) }); else if (g === 180) p.drawImage(img, { x: x + iw, y: y + ih, width: iw, height: ih, rotate: degrees(180) }); else if (g === 270) p.drawImage(img, { x: x + iw, y, width: ih, height: iw, rotate: degrees(90) }); else p.drawImage(img, { x, y, width: iw, height: ih });
+    // Se gira en sentido antihorario alrededor de la esquina inferior izquierda
+    const pinta = (px: number, py: number, w1: number, h1: number, gr = 0) => (dir ? coloca(p, dir, px, py, w1, h1, gr) : p.drawImage(img as PDFImage, { x: px, y: py, width: w1, height: h1, rotate: degrees(gr) }));
+    if (g === 90) pinta(x, y + ih, ih, iw, -90); else if (g === 180) pinta(x + iw, y + ih, iw, ih, 180); else if (g === 270) pinta(x + iw, y, ih, iw, 90); else pinta(x, y, iw, ih);
   }
   return Promise.all(docs.map((x) => guardar(x)));
 }

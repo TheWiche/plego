@@ -1,0 +1,12 @@
+// PNG dentro del PDF sin volver a comprimirlo: conserva 1 bit por punto en los escaneos en blanco y negro.
+import { PDFName, PDFNumber, PDFRawStream, concatTransformationMatrix, drawObject, popGraphicsState, pushGraphicsState, type PDFDocument, type PDFPage, type PDFRef } from '@cantoo/pdf-lib';
+export interface Directo { ref: PDFRef; width: number; height: number }
+export function pngDirecto(d: PDFDocument, b: Uint8Array): Directo | null {
+  if (b[0] !== 0x89 || b[1] !== 0x50) return null; const v = new DataView(b.buffer, b.byteOffset, b.length); let w = 0, h = 0, bits = 0, tipo = 0; const idat: Uint8Array[] = []; let paleta: Uint8Array | null = null;
+  for (let i = 8; i + 8 <= b.length; ) { const l = v.getUint32(i), t = String.fromCharCode(b[i + 4], b[i + 5], b[i + 6], b[i + 7]), o = i + 8; if (o + l > b.length) return null; if (t === 'IHDR') { w = v.getUint32(o); h = v.getUint32(o + 4); bits = b[o + 8]; tipo = b[o + 9]; if (b[o + 12] || bits > 8 || tipo > 3) return null; } else if (t === 'tRNS') return null; else if (t === 'PLTE') paleta = b.subarray(o, o + l); else if (t === 'IDAT') idat.push(b.subarray(o, o + l)); else if (t === 'IEND') break; i = o + l + 4; }
+  if (!w || !idat.length || (tipo === 3 && !paleta)) return null; const n = idat.reduce((a, x) => a + x.length, 0), datos = new Uint8Array(n); let k = 0; for (const x of idat) { datos.set(x, k); k += x.length; }
+  const c = d.context, col = tipo === 2 ? 3 : 1, cs = tipo === 0 ? PDFName.of('DeviceGray') : tipo === 2 ? PDFName.of('DeviceRGB') : c.obj([PDFName.of('Indexed'), PDFName.of('DeviceRGB'), PDFNumber.of(paleta!.length / 3 - 1), c.register(c.stream(paleta!))]);
+  const dic = c.obj({ Type: 'XObject', Subtype: 'Image', Width: w, Height: h, BitsPerComponent: bits, Filter: 'FlateDecode', DecodeParms: { Predictor: 15, Colors: col, BitsPerComponent: bits, Columns: w } }); dic.set(PDFName.of('ColorSpace'), cs); return { ref: c.register(PDFRawStream.of(dic, datos)), width: w, height: h };
+}
+/** Dibuja como `drawImage`: `grados` en sentido antihorario alrededor de la esquina inferior izquierda. */
+export function coloca(p: PDFPage, i: Directo, x: number, y: number, W: number, H: number, grados = 0) { const a = (grados * Math.PI) / 180, c = Math.round(Math.cos(a) * 1e6) / 1e6, s = Math.round(Math.sin(a) * 1e6) / 1e6; p.pushOperators(pushGraphicsState(), concatTransformationMatrix(c * W, s * W, -s * H, c * H, x, y), drawObject(p.node.newXObject('Im', i.ref)), popGraphicsState()); }
