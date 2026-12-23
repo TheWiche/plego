@@ -1,0 +1,8 @@
+<!doctype html><meta charset="utf-8"><title>Banco de pruebas</title>
+<script type="module">
+import { motor } from '/src/motor/cliente.ts';
+import * as doc from '/src/nucleo/documento.ts';
+import * as entrega from '/src/nucleo/entrega.ts';
+window.P = { motor, doc, entrega, imp: (r) => import(/* @vite-ignore */ r) };
+window.listo = true;
+</script>

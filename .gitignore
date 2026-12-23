@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.wrangler/
+.dev.vars
+public/vendor/
+tests/salida/
+*.log
+.DS_Store

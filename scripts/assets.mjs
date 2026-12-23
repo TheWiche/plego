@@ -1,0 +1,87 @@
+// Copia a public/vendor los binarios que cada motor carga bajo demanda.
+import { cp, mkdir, readFile, writeFile, stat, readdir, rm } from 'node:fs/promises';
+import { createWriteStream, createReadStream, existsSync } from 'node:fs';
+import { createGzip } from 'node:zlib';
+import { pipeline } from 'node:stream/promises';
+import path from 'node:path';
+
+const raiz = path.resolve(import.meta.dirname, '..');
+const nm = path.join(raiz, 'node_modules');
+const destino = path.join(raiz, 'public/vendor');
+const marca = path.join(destino, '.version');
+const lock = await readFile(path.join(raiz, 'package-lock.json'), 'utf8').catch(() => '');
+const guion = await readFile(import.meta.filename, 'utf8');
+const { createHash } = await import('node:crypto');
+const huella = createHash('sha1').update(lock).update(guion).update(await readFile(path.join(raiz, 'scripts/office-obrero.js'))).digest('hex');
+if (existsSync(marca) && (await readFile(marca, 'utf8')) === huella) process.exit(0);
+
+await rm(destino, { recursive: true, force: true });
+await mkdir(destino, { recursive: true });
+const copia = (de, a) => cp(path.join(nm, de), path.join(destino, a), { recursive: true });
+
+// pdf.js: mapas de caracteres, fuentes estándar, decodificadores y perfiles
+for (const d of ['cmaps', 'standard_fonts', 'wasm', 'iccs']) await copia(`pdfjs-dist/${d}`, `pdfjs/${d}`);
+
+// Motores en WebAssembly
+await copia('@embedpdf/pdfium/dist/pdfium.wasm', 'pdfium.wasm');
+await copia('@neslinesli93/qpdf-wasm/dist/qpdf.wasm', 'qpdf.wasm');
+
+// OCR: solo los núcleos LSTM, y dos idiomas en local (el resto llega del CDN)
+await copia('tesseract.js/dist/worker.min.js', 'ocr/worker.min.js');
+for (const v of ['lstm', 'simd-lstm', 'relaxedsimd-lstm']) await copia(`tesseract.js-core/tesseract-core-${v}.wasm.js`, `ocr/tesseract-core-${v}.wasm.js`);
+for (const l of ['spa', 'eng']) await copia(`@tesseract.js-data/${l}/4.0.0_best_int/${l}.traineddata.gz`, `ocr/lang/${l}.traineddata.gz`);
+
+// Tipografías con licencia abierta para componer PDF
+const fuentes = {
+  arimo: ['400Regular', '700Bold', '400Regular_Italic', '700Bold_Italic'],
+  tinos: ['400Regular', '700Bold', '400Regular_Italic', '700Bold_Italic'],
+  cousine: ['400Regular', '700Bold', '400Regular_Italic', '700Bold_Italic'],
+  carlito: ['400Regular', '700Bold', '400Regular_Italic', '700Bold_Italic'],
+  caladea: ['400Regular', '700Bold', '400Regular_Italic', '700Bold_Italic'],
+  caveat: ['600SemiBold'], 'dancing-script': ['600SemiBold'], sacramento: ['400Regular'], 'homemade-apple': ['400Regular'],
+};
+const sufijo = { '400Regular': 'R', '700Bold': 'B', '400Regular_Italic': 'I', '700Bold_Italic': 'BI', '600SemiBold': 'R' };
+await mkdir(path.join(destino, 'fuentes'), { recursive: true });
+for (const [f, estilos] of Object.entries(fuentes)) {
+  const base = path.join(nm, '@expo-google-fonts', f);
+  if (!existsSync(base)) { console.warn('Falta la fuente', f); continue; }
+  const todos = (await readdir(base, { recursive: true })).filter((x) => x.endsWith('.ttf'));
+  for (const e of estilos) {
+    const t = todos.find((x) => x.endsWith(`_${e}.ttf`));
+    if (t) await cp(path.join(base, t), path.join(destino, 'fuentes', `${f}-${sufijo[e]}.ttf`));
+    else console.warn('Falta', f, e);
+  }
+}
+
+// LibreOffice: comprimido y troceado para no superar el límite por archivo del alojamiento (25 MiB)
+if (process.env.PLEGO_SIN_OFFICE !== '1') {
+  const lo = path.join(nm, '@matbee/libreoffice-converter/wasm');
+  const out = path.join(destino, 'office');
+  await mkdir(out, { recursive: true });
+  const TROZO = 20 * 1024 * 1024;
+  const indice = {};
+  await Promise.all(['soffice.wasm', 'soffice.data'].map(async (n) => {
+    const tmp = path.join(out, `${n}.gz`);
+    await pipeline(createReadStream(path.join(lo, n)), createGzip({ level: 9 }), createWriteStream(tmp));
+    const b = await readFile(tmp);
+    const partes = [];
+    for (let i = 0, k = 0; i < b.length; i += TROZO, k++) {
+      const nombre = `${n}.${k}.bin`;
+      await writeFile(path.join(out, nombre), b.subarray(i, i + TROZO));
+      partes.push({ nombre, bytes: Math.min(TROZO, b.length - i) });
+    }
+    await rm(tmp);
+    indice[n] = { bytes: (await stat(path.join(lo, n))).size, partes };
+  }));
+  await writeFile(path.join(out, 'indice.json'), JSON.stringify(indice));
+  // Con 4 hilos se bloquea al abrir documentos con imágenes; con 12 no.
+  const js = await readFile(path.join(lo, 'soffice.js'), 'utf8');
+  if (!/pthreadPoolSize ?= ?4\b/.test(js)) throw new Error('soffice.js ha cambiado: revisa pthreadPoolSize');
+  await writeFile(path.join(out, 'soffice.js'), js.replace(/pthreadPoolSize ?= ?4\b/, 'pthreadPoolSize=12'));
+  await cp(path.join(lo, 'soffice.worker.js'), path.join(out, 'soffice.worker.js'));
+  const obrero = (await readFile(path.join(nm, '@matbee/libreoffice-converter/dist/browser.worker.global.js'), 'utf8')).replace(/ENV\.SAL_LOG="\+ALL"/, 'ENV.SAL_LOG="-WARN"').replace(/\/\/# sourceMappingURL=.*/g, '');
+  await writeFile(path.join(out, 'obrero.js'), (await readFile(path.join(raiz, 'scripts/office-obrero.js'), 'utf8')) + obrero);
+}
+
+await writeFile(marca, huella);
+console.log('Recursos listos en public/vendor');
