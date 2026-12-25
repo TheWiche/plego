@@ -1,0 +1,15 @@
+import { useEffect } from 'preact/hooks';
+import { enlace } from '../nucleo/ruta';
+import { confirmar, avisar } from '../ui/piezas';
+import { Escena } from '../escenas/Escena';
+import '../estilos/privacidad.css';
+const borra = async () => { if (!(await confirmar('¿Borrar lo guardado?', 'Se quitan firmas, flujos, preferencias, idiomas y motores descargados de este dispositivo. No se puede deshacer.', 'Borrar todo'))) return; try { for (const k of Object.keys(localStorage)) if (k.startsWith('plego')) localStorage.removeItem(k); if ('caches' in window) for (const k of await caches.keys()) if (k.startsWith('plego')) await caches.delete(k); for (const d of (await indexedDB.databases?.()) ?? []) if (d.name) indexedDB.deleteDatabase(d.name); avisar('Todo borrado de este dispositivo.'); } catch { avisar('El navegador no ha dejado borrarlo. Prueba desde sus ajustes.', { mal: true }); } };
+export default function Privacidad() {
+  useEffect(() => { document.title = 'Qué pasa con tus archivos · Plego'; }, []);
+  return <main id="principal" class="privacidad"><header class="tapete"><div class="ancho"><div><h1>Qué pasa con tus archivos</h1><p>Nada: se quedan donde están. Plego trabaja dentro de tu navegador, con el procesador de tu teléfono o tu ordenador.</p></div><Escena id="proteger" alto={150} viva /></div></header>
+    <div class="ancho privacidad-c"><section><h2>Lo que nunca sale de aquí</h2><p>Los PDF, los documentos y las fotos que abres. Tampoco salen las contraseñas, las firmas, el texto reconocido ni las traducciones. Puedes comprobarlo: abre una herramienta, desconecta internet y úsala.</p></section>
+      <section><h2>Lo que sí usa internet</h2><dl><div><dt>Descargar los motores</dt><dd>La primera vez que usas algunas herramientas se baja lo que necesitan para funcionar, como el motor de Word o los idiomas. Llegan a tu dispositivo; tus archivos no van a ningún lado.</dd></div><div><dt>Traducir PDF</dt><dd>Los diccionarios vienen de los servidores públicos de Mozilla. Solo se les pide el idioma, nunca el texto.</dd></div><div><dt>Reconocer texto en otros idiomas</dt><dd>Los que no vienen con Plego se bajan de jsDelivr, un almacén público de programas.</dd></div><div><dt>HTML a PDF con una dirección</dt><dd>El servidor de Plego visita la página pública y te la entrega. No guarda ni la dirección ni el contenido.</dd></div>
+        <div><dt>Escanear con el móvil desde el PC</dt><dd>Las fotos viajan cifradas entre tus dos dispositivos. La clave va en el código QR y el servidor no la conoce.</dd></div><div><dt>Pedir una firma</dt><dd>El documento se cifra antes de salir y se guarda hasta que se firma, o 14 días como mucho. Solo lo abre quien tenga el enlace.</dd></div></dl></section>
+      <section><h2>Lo que se guarda en este dispositivo</h2><p>Tus preferencias, los flujos, las firmas que decidas guardar y los motores descargados. No hay cookies, ni cuentas, ni anuncios, ni programas que midan lo que haces.</p><button class="boton" onClick={borra}>Borrar todo lo guardado</button></section>
+      <p class="privacidad-f"><a href={enlace('/')}>Volver a las herramientas</a></p></div></main>;
+}

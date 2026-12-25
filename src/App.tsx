@@ -9,9 +9,10 @@ import { Portada } from './paginas/Portada';
 import './ui/PideClave';
 
 const Herramienta = lazy(() => import('./paginas/Herramienta'));
+const Flujos = lazy(() => import('./paginas/Flujos')), Privacidad = lazy(() => import('./paginas/Privacidad'));
 const Nada = lazy(() => import('./paginas/NoEsta'));
 export function App() {
   const r = ruta.value, h = porSlug.get(r.slice(1));
   useEffect(() => { document.title = h ? `${h.nombre} · Plego` : r === '/' ? 'Plego · Todas las herramientas PDF, sin subir tus archivos' : document.title; }, [r]);
-  return <><Cabecera /><Suspense fallback={<main id="principal" style="min-height:70vh" />}>{r === '/' ? <Portada /> : h ? <Herramienta key={h.id} h={h} /> : <Nada key={r} />}</Suspense><Pie />{paleta.value && <Paleta />}<Dialogos /><Avisos /></>;
+  return <><Cabecera /><Suspense fallback={<main id="principal" style="min-height:70vh" />}>{r === '/' ? <Portada /> : h ? <Herramienta key={h.id} h={h} /> : r === '/flujos' ? <Flujos /> : r === '/privacidad' ? <Privacidad /> : <Nada key={r} />}</Suspense><Pie />{paleta.value && <Paleta />}<Dialogos /><Avisos /></>;
 }
