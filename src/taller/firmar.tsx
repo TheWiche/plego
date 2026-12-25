@@ -19,6 +19,8 @@ import { ControlLetra } from '../ui/Letra';
 import { BotonArchivo } from '../ui/Soltar';
 import { Cartas, Clave, Grupo, Interruptor, Lista, Pliegue, Texto, avisar } from '../ui/piezas';
 import { Icono } from '../ui/Icono';
+import { InicioFirmar, peticiones, pideFirma, useSalas } from '../ui/Pedir';
+import { devuelve } from '../nucleo/pedir';
 import { base, pdfDeBytes } from './comun';
 import { deDataUrl } from './marcar';
 import '../estilos/util.css';
@@ -65,17 +67,18 @@ function Certificado({ op, pon }: { op: OFir; pon: (p: Partial<OFir>) => void })
     <Pliegue t="Motivo y lugar"><Texto t="Motivo" valor={c.motivo} pon={(motivo) => da({ motivo })} placeholder="Estoy de acuerdo" /><Texto t="Lugar" valor={c.lugar} pon={(lugar) => da({ lugar })} /></Pliegue></>}</div>;
 }
 function Panel({ docs, op, pon }: Props<OFir>) {
-  const p = op.xs.find((x) => x.id === op.sel), N = docs[0].paginas.value, repite = () => { const c = p!, n: Pieza[] = []; for (let i = 1; i <= N; i++) if (i !== c.pag && !op.xs.some((x) => x.pag === i && x.t === c.t && Math.abs(x.x - c.x) < 1 && Math.abs(x.y - c.y) < 1)) n.push({ ...copia(c, 0, 0), pag: i } as Pieza); if (!n.length) return; historia!.haz([...op.xs, ...n]); avisar(`Puesto en las ${N} páginas.`); }, letra = (l: Partial<Letra>) => { const n = { ...(p?.t === 'texto' ? p.letra : op.letra), ...l }; if (p?.t === 'texto') historia!.haz(op.xs.map((x) => (x.id === p.id ? conTexto(p, { letra: n }) : x)), 'letra'); pon({ letra: n }); };
+  const salas = useSalas(), p = op.xs.find((x) => x.id === op.sel), N = docs[0].paginas.value, repite = () => { const c = p!, n: Pieza[] = []; for (let i = 1; i <= N; i++) if (i !== c.pag && !op.xs.some((x) => x.pag === i && x.t === c.t && Math.abs(x.x - c.x) < 1 && Math.abs(x.y - c.y) < 1)) n.push({ ...copia(c, 0, 0), pag: i } as Pieza); if (!n.length) return; historia!.haz([...op.xs, ...n]); avisar(`Puesto en las ${N} páginas.`); }, letra = (l: Partial<Letra>) => { const n = { ...(p?.t === 'texto' ? p.letra : op.letra), ...l }; if (p?.t === 'texto') historia!.haz(op.xs.map((x) => (x.id === p.id ? conTexto(p, { letra: n }) : x)), 'letra'); pon({ letra: n }); };
   return <>{p && N > 1 && <Grupo><button type="button" class="boton ancho-todo" onClick={repite}><Icono n="paginas" t={20} />Repetir en todas las páginas</button></Grupo>}
     {op.util === 'iniciales' ? <Grupo rotulo="Tus iniciales"><MisFirmas que="iniciales" op={op} pon={pon} /></Grupo> : op.util === 'nombre' || op.util === 'fecha' || p?.t === 'texto' ? null : <Grupo rotulo="Tu firma"><MisFirmas que="firma" op={op} pon={pon} /></Grupo>}
     {(op.util === 'fecha' || (p?.t === 'texto' && p.papel === 'fecha')) && <Grupo><Lista t="Formato de la fecha" valor={op.fecha} pon={(fecha) => { pon({ fecha }); if (p?.t === 'texto') historia!.haz(op.xs.map((x) => (x.id === p.id ? conTexto(p, { texto: fechaDe(fecha) }) : x))); }} ops={FECHAS.map(([k]) => [k, fechaDe(k)] as const)} /></Grupo>}
-    {(op.util === 'nombre' || op.util === 'fecha' || p?.t === 'texto') && <Grupo rotulo="Letra"><ControlLetra l={p?.t === 'texto' ? p.letra : op.letra} pon={letra} mano /></Grupo>}<Grupo rotulo="Validez"><Certificado op={op} pon={pon} /></Grupo></>;
+    {(op.util === 'nombre' || op.util === 'fecha' || p?.t === 'texto') && <Grupo rotulo="Letra"><ControlLetra l={p?.t === 'texto' ? p.letra : op.letra} pon={letra} mano /></Grupo>}<Grupo rotulo="Validez"><Certificado op={op} pon={pon} /></Grupo>{salas && !peticiones.has(docs[0].datos) && <Grupo rotulo="¿Firma otra persona?" ayuda={op.xs.length ? 'Se envía el documento original. Si quieres incluir tu firma, firma antes y usa el resultado.' : undefined}><button type="button" class="boton ancho-todo" onClick={() => pideFirma(docs[0])}><Icono n="compartir" t={20} />Pedir la firma</button></Grupo>}</>;
 }
 export const firmar: Taller<OFir> = {
-  fija: true, ini: () => ({ xs: [], util: 'elegir', sel: null, edita: null, firma: null, iniciales: null, letra: { familia: 'sans', tam: 12, color: '#0d1433' }, fecha: 'corta', cert: { on: false, modo: 'mio', nombre: guardado.lee('nombre', ''), motivo: '', lugar: '', clave: '', cuadro: null } }), Mesa, Panel,
+  fija: true, ini: () => ({ xs: [], util: 'firma', sel: null, edita: null, firma: null, iniciales: null, letra: { familia: 'sans', tam: 12, color: '#0d1433' }, fecha: 'corta', cert: { on: false, modo: 'mio', nombre: guardado.lee('nombre', ''), motivo: '', lugar: '', clave: '', cuadro: null } }), Mesa, Panel, Inicio: InicioFirmar, etiqueta: ([d]) => (d && peticiones.has(d.datos) ? 'Firmar y enviar' : 'Firmar PDF'),
   falta: (_, op) => (op.cert.on ? (op.cert.modo === 'mio' ? (!op.cert.p12 ? 'Elige tu certificado o desactiva la firma digital.' : !op.cert.info && (op.cert.mal ?? 'Comprobando el certificado…')) : !op.cert.nombre.trim() && 'Escribe tu nombre para la firma digital.') : !op.xs.length && 'Coloca tu firma en la página.'),
   async hace([d], op, { avance }) {
     avance(null, 'Firmando el documento'); let b: Uint8Array = await bytes(d.datos); const c = op.cert; if (op.xs.length) b = await motor().estampar(b, await aElementos(op.xs, deDataUrl)); if (c.on) { avance(null, 'Sellando con el certificado'); try { b = await motor().firmar(b, c.modo === 'mio' ? { p12: c.p12, clave: c.clave } : { nombre: c.nombre.trim() }, { motivo: c.motivo.trim() || undefined, lugar: c.lugar.trim() || undefined, cuadro: c.cuadro ?? undefined }); } catch (e) { throw new Aviso(`No se pudo aplicar la firma digital. ${e instanceof Error ? e.message : ''}`); } }
-    return { archivos: [pdfDeBytes(`${base(d)}-firmado.pdf`, b)], titulo: 'Documento firmado', nota: c.on ? 'Lleva firma digital: cualquier cambio posterior quedará a la vista.' : undefined };
+    const q = peticiones.get(d.datos), listo = pdfDeBytes(`${base(d)}-firmado.pdf`, b); if (q) { avance(null, 'Cifrando y enviando'); await devuelve(q, listo.datos); return { archivos: [listo], titulo: 'Firmado y enviado', nota: `${q.de || 'Quien te lo pidió'} ya puede descargarlo. Guarda también tu copia.` }; }
+    return { archivos: [listo], titulo: 'Documento firmado', nota: c.on ? 'Lleva firma digital: cualquier cambio posterior quedará a la vista.' : undefined };
   },
 };

@@ -14,6 +14,8 @@ import { Cartas, Grupo, Interruptor, Lista, preguntar } from '../ui/piezas';
 import { recoloca, useArrastre } from '../ui/arrastre';
 import { Camara } from '../ui/Camara';
 import { Icono } from '../ui/Icono';
+import { conMovil } from '../ui/Movil';
+import { useSalas } from '../ui/Pedir';
 import { pdfDeBytes } from './comun';
 import { Idiomas } from './lectura';
 import '../estilos/escaner.css';
@@ -55,10 +57,10 @@ function Editor({ docs, d, op, va, cierra, quita }: { docs: Doc[]; d: Doc; op: O
 /** Abre la cámara por encima de todo y devuelve las fotos. */
 export const conCamara = (al: (f: File[]) => void) => { preguntar<File[]>((r) => <Camara cierra={() => r(null)} termina={(f) => r(f)} />).then((f) => f?.length && al(f)); };
 function Mesa({ h, docs, op, cambia, anade }: Props<OEsc>) {
-  const { caja, tecla } = useArrastre<HTMLDivElement>({ ids: docs.map((d) => d.id), activo: true, mueve: (ids, a) => cambia(recoloca(docs, ids, a)) }), [id, abre] = useState<string | null>(null), d = docs.find((x) => x.id === id), quita = (x: Doc) => { const i = docs.indexOf(x), l = docs.filter((y) => y !== x); if (id === x.id) abre(l[Math.min(i, l.length - 1)]?.id ?? null); cambia(l); };
+  const salas = useSalas(), { caja, tecla } = useArrastre<HTMLDivElement>({ ids: docs.map((d) => d.id), activo: true, mueve: (ids, a) => cambia(recoloca(docs, ids, a)) }), [id, abre] = useState<string | null>(null), d = docs.find((x) => x.id === id), quita = (x: Doc) => { const i = docs.indexOf(x), l = docs.filter((y) => y !== x); if (id === x.id) abre(l[Math.min(i, l.length - 1)]?.id ?? null); cambia(l); };
   useEffect(() => { for (const x of docs) muestraDe(x).catch(() => {}); }, [docs]); if (d) return <Editor {...{ docs, d, op }} va={(x) => abre(x.id)} cierra={() => abre(null)} quita={() => quita(d)} />;
   return <>{docs.length > 1 && <div class="utiles"><span class="cuenta">{plural(docs.length, 'hoja')}</span><button class="boton mesa chico" onClick={() => cambia([...docs].reverse())}>Invertir</button><button class="boton mesa chico" onClick={() => docs.forEach((x) => { const s = ajusteDe(x); s.value = { ...s.value, giro: (s.value.giro + 90) % 360 }; })}><Icono n="girad" t={19} />Girar todas</button></div>}
-    <div class="pila hojas" ref={caja}>{docs.map((x, i) => <Tarjeta key={x.id} d={x} i={i} n={docs.length} op={op} tecla={tecla} abre={() => abre(x.id)} quita={() => quita(x)} />)}<div class="mas-hojas"><button class="ficha-mas" onClick={() => conCamara(anade)}><Icono n="camara" t={28} /><span>Otra con la cámara</span></button><BotonArchivo acepta={h.acepta} varios alElegir={(fs) => { const x = criba(fs, h.acepta, true); if (x.length) anade(x); }} clase="ficha-mas"><Icono n="imagen" t={26} /><span>Añadir fotos</span></BotonArchivo></div></div></>;
+    <div class="pila hojas" ref={caja}>{docs.map((x, i) => <Tarjeta key={x.id} d={x} i={i} n={docs.length} op={op} tecla={tecla} abre={() => abre(x.id)} quita={() => quita(x)} />)}<div class="mas-hojas"><button class="ficha-mas" onClick={() => conCamara(anade)}><Icono n="camara" t={28} /><span>Otra con la cámara</span></button>{salas && !esTactil() && <button class="ficha-mas" onClick={async () => { const f = await conMovil(); if (f?.length) anade(f); }}><Icono n="movil" t={28} /><span>Con el móvil</span></button>}<BotonArchivo acepta={h.acepta} varios alElegir={(fs) => { const x = criba(fs, h.acepta, true); if (x.length) anade(x); }} clase="ficha-mas"><Icono n="imagen" t={26} /><span>Añadir fotos</span></BotonArchivo></div></div></>;
 }
 function Panel({ docs, op, pon }: Props<OEsc>) {
   const d = docs[0], a = d && ajusteDe(d).value, propios = docs.filter((x) => ajusteDe(x).value.filtro && ajusteDe(x).value.filtro !== op.filtro).length;
@@ -67,9 +69,9 @@ function Panel({ docs, op, pon }: Props<OEsc>) {
     <Grupo><Interruptor on={op.ocr} pon={(ocr) => pon({ ocr })} t="Reconocer el texto" d="Podrás buscar y copiar dentro del PDF." />{op.ocr && <div style="margin-top:16px"><Idiomas valor={op.idiomas} pon={(idiomas) => pon({ idiomas })} /></div>}</Grupo></>;
 }
 function Inicio({ alSoltar, ocupado }: { alSoltar: (f: File[]) => void; ocupado: boolean }) {
-  const pasa = (fs: File[]) => { const x = criba(fs, ['imagen'], true); if (x.length) alSoltar(x); }, encima = useVentana(pasa, !ocupado), tactil = useMemo(esTactil, []);
+  const pasa = (fs: File[]) => { const x = criba(fs, ['imagen'], true); if (x.length) alSoltar(x); }, encima = useVentana(pasa, !ocupado), tactil = useMemo(esTactil, []), salas = useSalas(), movil = async () => { const f = await conMovil(); if (f?.length) alSoltar(f); };
   return <div class={`soltar sombra ${encima ? 'encima' : ''}`}><div class="hoja"><div class="soltar-cuerpo escaner-inicio"><h2>{encima ? 'Suéltalas, las tengo' : 'Escanea con la cámara'}</h2>
-    <button class="boton pri grande" disabled={ocupado} onClick={() => conCamara(alSoltar)}><Icono n={ocupado ? 'girad' : 'camara'} clase={ocupado ? 'girando' : ''} />{ocupado ? 'Preparando…' : 'Abrir la cámara'}</button><span class="o">o</span><BotonArchivo acepta={['imagen']} varios clase="boton" alElegir={pasa}><Icono n="imagen" t={21} />Elegir fotos que ya tengas</BotonArchivo>{!tactil && <p class="ayuda">También puedes soltarlas aquí</p>}<p class="soltar-nota"><Icono n="escudo" t={18} /><span>Las fotos se quedan en tu dispositivo</span></p></div></div></div>;
+    <button class="boton pri grande" disabled={ocupado} onClick={() => conCamara(alSoltar)}><Icono n={ocupado ? 'girad' : 'camara'} clase={ocupado ? 'girando' : ''} />{ocupado ? 'Preparando…' : 'Abrir la cámara'}</button>{salas && !tactil && <button class="boton" disabled={ocupado} onClick={movil}><Icono n="movil" t={21} />Usar la cámara del móvil</button>}<span class="o">o</span><BotonArchivo acepta={['imagen']} varios clase="boton" alElegir={pasa}><Icono n="imagen" t={21} />Elegir fotos que ya tengas</BotonArchivo>{!tactil && <p class="ayuda">También puedes soltarlas aquí</p>}<p class="soltar-nota"><Icono n="escudo" t={18} /><span>Las fotos se quedan en tu dispositivo</span></p></div></div></div>;
 }
 export const escanear: Taller<OEsc> = {
   flujo: true, ini: () => ({ filtro: 'documento', papel: 'auto', ocr: false, idiomas: [idiomaPropio()] }), etiqueta: (d) => (d.length > 1 ? `Crear PDF de ${d.length} hojas` : 'Crear PDF'), Mesa, Panel, Inicio,

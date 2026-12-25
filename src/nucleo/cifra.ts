@@ -1,0 +1,11 @@
+// Cifrado de extremo a extremo para lo que viaja: la llave solo va en el enlace o en el código QR.
+const b64 = (b: Uint8Array) => btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''), de64 = (t: string) => Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+export const azar = (n = 18) => b64(crypto.getRandomValues(new Uint8Array(n)));
+export const huella = async (t: string) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map((x) => x.toString(16).padStart(2, '0')).join('');
+/** Una llave distinta para cada uso, sacada de la del enlace. */
+const llave = async (k: string, uso: string) => crypto.subtle.deriveKey({ name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(16), info: new TextEncoder().encode('plego/' + uso) }, await crypto.subtle.importKey('raw', de64(k), 'HKDF', false, ['deriveKey']), { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+/** Permiso para firmar: demuestra que se tiene el enlace sin revelar la llave. */
+export const permiso = (k: string) => huella('plego/firma/' + k);
+interface Sobre { nombre: string; tipo: string; [k: string]: unknown }
+export async function cierra(k: string, uso: string, datos: Blob, cab: Sobre): Promise<Uint8Array<ArrayBuffer>> { const c = new TextEncoder().encode(JSON.stringify(cab)), d = new Uint8Array(await datos.arrayBuffer()), p = new Uint8Array(4 + c.length + d.length); new DataView(p.buffer).setUint32(0, c.length); p.set(c, 4); p.set(d, 4 + c.length); const iv = crypto.getRandomValues(new Uint8Array(12)), z = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await llave(k, uso), p)), o = new Uint8Array(12 + z.length); o.set(iv); o.set(z, 12); return o; }
+export async function abreSobre(k: string, uso: string, b: Uint8Array<ArrayBuffer>): Promise<{ cab: Sobre; datos: Blob }> { const p = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.subarray(0, 12) }, await llave(k, uso), b.subarray(12))), n = new DataView(p.buffer).getUint32(0), cab = JSON.parse(new TextDecoder().decode(p.subarray(4, 4 + n))) as Sobre; return { cab, datos: new Blob([p.subarray(4 + n)], { type: cab.tipo }) }; }

@@ -21,6 +21,8 @@ import { ejemplo } from '../nucleo/ejemplo';
 import '../estilos/herramienta.css';
 import '../estilos/visor.css';
 
+/** Herramientas con su propia hoja de inicio: se espera a tenerla para no cambiarla en las manos. */
+const PROPIO = new Set(['escanear', 'firmar', 'comparar', 'html-a-pdf']);
 type Fase = 'soltar' | 'ajustar' | 'haciendo' | 'hecho';
 class Red extends Component<{ children: ComponentChildren; al: () => void }, { mal: boolean }> { state = { mal: false }; static getDerivedStateFromError() { return { mal: true }; } componentDidCatch(e: unknown) { console.error(e); } render() { return this.state.mal ? <div class="taller-mesa tapete" style="display:grid;place-content:center;gap:14px;text-align:center;padding:30px"><h2>Algo se ha torcido aquí</h2><p>El archivo sigue intacto en tu dispositivo.</p><button class="boton coral" onClick={() => { this.setState({ mal: false }); this.props.al(); }}>Empezar de nuevo</button></div> : this.props.children; } }
 
@@ -31,7 +33,7 @@ export default function Herramienta({ h }: { h: H }) {
   useEffect(() => { document.documentElement.toggleAttribute('data-taller', fase !== 'soltar'); scrollTo(0, 0); return () => document.documentElement.removeAttribute('data-taller'); }, [fase === 'soltar']);
   useEffect(() => { if (fase !== 'ajustar' && fase !== 'haciendo') return; const f = (e: BeforeUnloadEvent) => { e.preventDefault(); }; if (fase === 'haciendo') { addEventListener('beforeunload', f); return () => removeEventListener('beforeunload', f); } }, [fase]);
   const entraDocs = async (ds: Doc[], tl = estado.current.t!) => { const x = estado.current.docs.length ? [...estado.current.docs, ...ds] : ds, r = tl.maximo ? x.slice(0, tl.maximo) : x; if (tl.maximo && x.length > tl.maximo) avisar(`Aquí caben ${tl.maximo} archivos como mucho.`); if (!estado.current.docs.length || !estado.current.op) ponOp(await tl.ini(r)); ponDocs(r); ponFase('ajustar'); if (tl.panelAbierto) ponPanel(true); };
-  const entra = async (fs: File[]) => { const tl = estado.current.t; if (!tl || abriendo) return; ponAb(true); const ok: Doc[] = []; try { for (const f of fs) { try { ok.push(await abrir(f, f.name, { conBloqueo: tl.conBloqueo, sinRevisar: tl.sinRevisar })); } catch (e) { if (e instanceof Cancelado) continue; if (!(e instanceof Aviso)) console.error(e); avisar(e instanceof Aviso ? e.message : `No se ha podido abrir «${f.name}».`, { mal: true }); } } if (ok.length) await entraDocs(ok); } finally { ponAb(false); } };
+  const entra = async (fs: File[]) => { if (abriendo) return; ponAb(true); const tl = estado.current.t ?? (estado.current.t = (await TALLERES[h.id]()).default); const ok: Doc[] = []; try { for (const f of fs) { try { ok.push(await abrir(f, f.name, { conBloqueo: tl.conBloqueo, sinRevisar: tl.sinRevisar })); } catch (e) { if (e instanceof Cancelado) continue; if (!(e instanceof Aviso)) console.error(e); avisar(e instanceof Aviso ? e.message : `No se ha podido abrir «${f.name}».`, { mal: true }); } } if (ok.length) await entraDocs(ok); } finally { ponAb(false); } };
   const anade = (fs: File[]) => { if (h.varios) entra(fs); else { ponDocs([]); estado.current.docs = []; entra(fs.slice(0, 1)); } };
   const cambia = (d: Doc[]) => { ponDocs(d); if (!d.length) { ponFase('soltar'); ponOp(null); } }, pon = (p: any) => ponOp((o: any) => ({ ...o, ...p }));
   const otra = () => { corta.current?.abort(); ponS(null); ponDocs([]); ponOp(null); ponFase('soltar'); estado.current = { ...estado.current, docs: [], op: null }; };
@@ -53,7 +55,7 @@ export default function Herramienta({ h }: { h: H }) {
 function Entrada({ h, t, entra, abriendo, ponDocs }: { h: H; t: Taller | null; entra: (f: File[]) => void; abriendo: boolean; ponDocs: (d: Doc[]) => void }) {
   const c = CATEGORIAS[h.cat], Inicio = t?.Inicio, relacionadas = useMemo(() => h.luego.map((i) => porId.get(i)!), [h]);
   return <main id="principal" class={`entrada c-${c.color}`}><section class="entrada-cab"><div class="ancho"><div class="entrada-texto"><p class="entrada-cat"><a href={enlace('/#' + h.cat)}>{c.nombre}</a></p><h1>{h.nombre}</h1><p class="entrada-intro">{h.intro}</p><Escena id={h.id} alto={150} izq viva /></div>
-    <div class="entrada-hoja">{Inicio ? <Inicio alSoltar={entra} ocupado={abriendo} ponDocs={ponDocs} /> : <Soltar acepta={h.acepta} varios={h.varios} alSoltar={entra} ocupado={abriendo} ejemplo={async () => entra(await ejemplo(h))} />}</div></div></section>
+    <div class="entrada-hoja">{!t && PROPIO.has(h.id) ? <div class="soltar sombra"><div class="hoja" /></div> : Inicio ? <Inicio alSoltar={entra} ocupado={abriendo} ponDocs={ponDocs} /> : <Soltar acepta={h.acepta} varios={h.varios} alSoltar={entra} ocupado={abriendo} ejemplo={async () => entra(await ejemplo(h))} />}</div></div></section>
     <section class="ancho triptico-s" aria-label="Cómo funciona"><ol class="triptico">{h.pasos.map((p, i) => <li key={i}><span>{i + 1}</span><p>{p}</p></li>)}</ol></section>
     <section class="ancho entrada-mas"><div><h2>Bueno saberlo</h2><ul class="trucos">{h.consejos.map((x) => <li key={x}>{x}</li>)}</ul>{h.red && <p class="nota" style="margin-top:22px;background:var(--papel)"><Icono n="mundo" t={20} /><span>{h.red}</span></p>}</div><div><h2>Suele venir después</h2><div class="entrada-luego">{relacionadas.map((x) => <LineaHerramienta key={x.id} h={x} />)}</div></div></section></main>;
 }
