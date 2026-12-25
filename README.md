@@ -1,4 +1,4 @@
-<p align="center"><img src="public/iconos/portada.png" alt="Plego Docs" width="400"> <img src="public/iconos/portada-img.png" alt="Plego Img" width="400"></p>
+<p align="center"><img src="public/iconos/portada-docs.png" alt="Plego Docs" width="400"> <img src="public/iconos/portada-img.png" alt="Plego Img" width="400"></p>
 
 # Plego
 
@@ -58,6 +58,7 @@ npm run build
 npm test                                       # todas, en ordenador y en móvil
 node tests/run.mjs --solo unir,firmar --modo movil
 node tests/antiguo.mjs http://localhost:8787   # imita un navegador de hace un par de años
+node tests/central.mjs http://localhost:8787   # la página central y las direcciones antiguas
 ```
 
 Usan Playwright con Chromium, que hay que tener instalado aparte.

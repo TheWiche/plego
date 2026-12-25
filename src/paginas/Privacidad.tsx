@@ -1,5 +1,6 @@
 import { useEffect } from 'preact/hooks';
-import { enlace } from '../nucleo/ruta';
+import { enlace, producto } from '../nucleo/ruta';
+import { PRODUCTOS } from '../herramientas/catalogo';
 import { confirmar, avisar } from '../ui/piezas';
 import { Escena } from '../escenas/Escena';
 import '../estilos/privacidad.css';
@@ -11,5 +12,5 @@ export default function Privacidad() {
       <section><h2>Lo que sí usa internet</h2><dl><div><dt>Descargar los motores</dt><dd>La primera vez que usas algunas herramientas se baja lo que necesitan para funcionar, como el motor de Word, los idiomas o la inteligencia artificial que quita fondos, amplía y encuentra caras. Llegan a tu dispositivo; tus archivos no van a ningún lado.</dd></div><div><dt>Traducir PDF</dt><dd>Los diccionarios vienen de los servidores públicos de Mozilla. Solo se les pide el idioma, nunca el texto.</dd></div><div><dt>Reconocer texto en otros idiomas</dt><dd>Los que no vienen con Plego se bajan de jsDelivr, un almacén público de programas.</dd></div><div><dt>HTML a PDF o a imagen con una dirección</dt><dd>El servidor de Plego visita la página pública y te la entrega. No guarda ni la dirección ni el contenido.</dd></div>
         <div><dt>Escanear con el móvil desde el PC</dt><dd>Las fotos viajan cifradas entre tus dos dispositivos. La clave va en el código QR y el servidor no la conoce.</dd></div><div><dt>Pedir una firma</dt><dd>El documento se cifra antes de salir y se guarda hasta que se firma, o 14 días como mucho. Solo lo abre quien tenga el enlace.</dd></div></dl></section>
       <section><h2>Lo que se guarda en este dispositivo</h2><p>Tus preferencias, los flujos, las firmas que decidas guardar y los motores descargados. No hay cookies, ni cuentas, ni anuncios, ni programas que midan lo que haces.</p><button class="boton" onClick={borra}>Borrar todo lo guardado</button></section>
-      <p class="privacidad-f"><a href={enlace('/')}>Volver a las herramientas</a></p></div></main>;
+      <p class="privacidad-f"><a href={enlace(producto.value ? PRODUCTOS[producto.value].ruta : '/')}>Volver a las herramientas</a></p></div></main>;
 }

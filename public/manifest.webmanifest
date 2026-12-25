@@ -16,13 +16,13 @@
     { "src": "iconos/icono-mascara.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "shortcuts": [
-    { "name": "Escanear", "url": "./escanear-pdf", "icons": [{ "src": "iconos/icono-192.png", "sizes": "192x192" }] },
+    { "name": "Plego Docs", "url": "./docs", "icons": [{ "src": "iconos/icono-192.png", "sizes": "192x192" }] },
     { "name": "Plego Img", "url": "./img", "icons": [{ "src": "iconos/icono-192.png", "sizes": "192x192" }] },
-    { "name": "Unir PDF", "url": "./unir-pdf", "icons": [{ "src": "iconos/icono-192.png", "sizes": "192x192" }] },
-    { "name": "Firmar PDF", "url": "./firmar-pdf", "icons": [{ "src": "iconos/icono-192.png", "sizes": "192x192" }] },
-    { "name": "Comprimir PDF", "url": "./comprimir-pdf", "icons": [{ "src": "iconos/icono-192.png", "sizes": "192x192" }] }
+    { "name": "Escanear", "url": "./docs/escanear-pdf", "icons": [{ "src": "iconos/icono-192.png", "sizes": "192x192" }] },
+    { "name": "Firmar PDF", "url": "./docs/firmar-pdf", "icons": [{ "src": "iconos/icono-192.png", "sizes": "192x192" }] },
+    { "name": "Comprimir PDF", "url": "./docs/comprimir-pdf", "icons": [{ "src": "iconos/icono-192.png", "sizes": "192x192" }] }
   ],
   "share_target": { "action": "./compartir", "method": "POST", "enctype": "multipart/form-data", "params": { "files": [{ "name": "archivos", "accept": ["application/pdf", "image/*", ".pdf", ".docx", ".doc", ".xlsx", ".xls", ".pptx", ".ppt"] }] } },
-  "file_handlers": [{ "action": "./", "accept": { "application/pdf": [".pdf"] } }, { "action": "./img", "accept": { "image/jpeg": [".jpg", ".jpeg"], "image/png": [".png"], "image/webp": [".webp"], "image/heic": [".heic"] } }],
+  "file_handlers": [{ "action": "./docs", "accept": { "application/pdf": [".pdf"] } }, { "action": "./img", "accept": { "image/jpeg": [".jpg", ".jpeg"], "image/png": [".png"], "image/webp": [".webp"], "image/heic": [".heic"] } }],
   "launch_handler": { "client_mode": "focus-existing" }
 }

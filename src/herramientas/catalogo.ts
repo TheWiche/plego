@@ -1,9 +1,9 @@
 // Catálogo de herramientas: única fuente de nombres, textos, rutas y relaciones.
 import { HERRAMIENTAS_IMG } from './catalogo-img.ts';
-/** Dos productos con el mismo taller: documentos en `/`, imágenes en `/img`. */
+/** Dos productos con el mismo taller: documentos en `/docs`, imágenes en `/img`. En `/` está la página que los reúne. */
 export type Producto = 'docs' | 'img';
 export const PRODUCTOS: Record<Producto, { nombre: string; ruta: string; que: string; lema: string; resumen: string }> = {
-  docs: { nombre: 'Plego Docs', ruta: '/', que: 'PDF y documentos', lema: 'Todas las herramientas PDF, sin subir tus archivos', resumen: 'Une, divide, comprime, convierte, edita y firma PDF desde el móvil o el ordenador. Gratis, sin registro y sin que tus archivos salgan de tu dispositivo.' },
+  docs: { nombre: 'Plego Docs', ruta: '/docs', que: 'PDF y documentos', lema: 'Todas las herramientas PDF, sin subir tus archivos', resumen: 'Une, divide, comprime, convierte, edita y firma PDF desde el móvil o el ordenador. Gratis, sin registro y sin que tus archivos salgan de tu dispositivo.' },
   img: { nombre: 'Plego Img', ruta: '/img', que: 'Fotos e imágenes', lema: 'Todas las herramientas de imagen, sin subir tus fotos', resumen: 'Comprime, redimensiona, recorta, convierte, amplía y retoca fotos desde el móvil o el ordenador. Gratis, sin registro y sin que tus fotos salgan de tu dispositivo.' },
 };
 export type Categoria = 'organizar' | 'apdf' | 'desdepdf' | 'editar' | 'proteger' | 'cuidar' | 'entender' | 'medida' | 'forma' | 'formato' | 'crear' | 'cara';
@@ -50,7 +50,7 @@ export const categorias = (p: Producto) => (Object.keys(CATEGORIAS) as Categoria
 const HERRAMIENTAS_DOCS: Herramienta[] = [
   // ───────────── Organizar
   {
-    id: 'unir', slug: 'unir-pdf', nombre: 'Unir PDF', cat: 'organizar', corto: 'Varios archivos, un solo PDF',
+    id: 'unir', slug: 'docs/unir-pdf', nombre: 'Unir PDF', cat: 'organizar', corto: 'Varios archivos, un solo PDF',
     intro: 'Pon los archivos en el orden que quieras y sal con un único documento. También puedes mezclar fotos entre los PDF.',
     accion: 'Unir', acepta: ['pdf', 'imagen'], varios: true,
     pasos: ['Suelta dos o más archivos', 'Arrástralos hasta dejarlos en orden', 'Descarga el PDF ya unido'],
@@ -58,7 +58,7 @@ const HERRAMIENTAS_DOCS: Herramienta[] = [
     claves: 'unir juntar combinar fusionar mezclar pegar sumar varios archivos en uno merge concatenar', luego: ['comprimir', 'numerar', 'ordenar'],
   },
   {
-    id: 'dividir', slug: 'dividir-pdf', nombre: 'Dividir PDF', cat: 'organizar', corto: 'Corta por rangos, peso o capítulos',
+    id: 'dividir', slug: 'docs/dividir-pdf', nombre: 'Dividir PDF', cat: 'organizar', corto: 'Corta por rangos, peso o capítulos',
     intro: 'Parte un documento donde te convenga: por rangos de páginas, cada cierto número, por peso máximo o por sus capítulos.',
     accion: 'Dividir', acepta: ['pdf'], varios: false,
     pasos: ['Suelta el PDF', 'Decide por dónde se corta', 'Descarga las partes en un ZIP'],
@@ -66,7 +66,7 @@ const HERRAMIENTAS_DOCS: Herramienta[] = [
     claves: 'dividir separar cortar partir trocear rangos por paginas capitulos marcadores peso split', luego: ['unir', 'comprimir', 'proteger'],
   },
   {
-    id: 'ordenar', slug: 'ordenar-pdf', nombre: 'Ordenar páginas', cat: 'organizar', corto: 'Mueve, gira, duplica o añade páginas',
+    id: 'ordenar', slug: 'docs/ordenar-pdf', nombre: 'Ordenar páginas', cat: 'organizar', corto: 'Mueve, gira, duplica o añade páginas',
     intro: 'Extiende todas las páginas sobre la mesa y muévelas como si fueran de papel. Puedes traer páginas de otros archivos.',
     accion: 'Guardar orden', acepta: ['pdf', 'imagen'], varios: true,
     pasos: ['Suelta uno o varios PDF', 'Mueve, gira, duplica o quita páginas', 'Guarda el documento nuevo'],
@@ -74,7 +74,7 @@ const HERRAMIENTAS_DOCS: Herramienta[] = [
     claves: 'ordenar organizar reordenar mover paginas duplicar insertar pagina en blanco cambiar orden organize', luego: ['numerar', 'comprimir', 'dividir'],
   },
   {
-    id: 'extraer', slug: 'extraer-paginas-pdf', nombre: 'Extraer páginas', cat: 'organizar', corto: 'Quédate solo con las que elijas',
+    id: 'extraer', slug: 'docs/extraer-paginas-pdf', nombre: 'Extraer páginas', cat: 'organizar', corto: 'Quédate solo con las que elijas',
     intro: 'Marca las páginas que te interesan y llévatelas en un PDF nuevo, o cada una en su propio archivo.',
     accion: 'Extraer', acepta: ['pdf'], varios: false,
     pasos: ['Suelta el PDF', 'Toca las páginas que quieres', 'Descárgalas juntas o por separado'],
@@ -82,7 +82,7 @@ const HERRAMIENTAS_DOCS: Herramienta[] = [
     claves: 'extraer sacar paginas quedarme con seleccionar hojas sueltas extract', luego: ['unir', 'pdf-a-jpg', 'pdf-a-word'],
   },
   {
-    id: 'eliminar', slug: 'eliminar-paginas-pdf', nombre: 'Eliminar páginas', cat: 'organizar', corto: 'Quita las hojas que sobran',
+    id: 'eliminar', slug: 'docs/eliminar-paginas-pdf', nombre: 'Eliminar páginas', cat: 'organizar', corto: 'Quita las hojas que sobran',
     intro: 'Toca las páginas que no necesitas y desaparecen. Plego también puede encontrar las que están en blanco.',
     accion: 'Eliminar', acepta: ['pdf'], varios: false,
     pasos: ['Suelta el PDF', 'Toca las páginas que sobran', 'Descarga el resto'],
@@ -90,7 +90,7 @@ const HERRAMIENTAS_DOCS: Herramienta[] = [
     claves: 'eliminar borrar quitar paginas hojas sobran en blanco vacias remove delete', luego: ['ordenar', 'comprimir', 'numerar'],
   },
   {
-    id: 'rotar', slug: 'rotar-pdf', nombre: 'Rotar PDF', cat: 'organizar', corto: 'Endereza páginas giradas',
+    id: 'rotar', slug: 'docs/rotar-pdf', nombre: 'Rotar PDF', cat: 'organizar', corto: 'Endereza páginas giradas',
     intro: 'Gira un documento entero, solo las páginas apaisadas o una a una. Puedes tratar varios archivos a la vez.',
     accion: 'Aplicar giro', acepta: ['pdf'], varios: true,
     pasos: ['Suelta uno o varios PDF', 'Gira todo o toca páginas sueltas', 'Descarga el resultado'],
@@ -99,7 +99,7 @@ const HERRAMIENTAS_DOCS: Herramienta[] = [
   },
   // ───────────── Convertir a PDF
   {
-    id: 'word-a-pdf', slug: 'word-a-pdf', nombre: 'Word a PDF', cat: 'apdf', corto: 'DOC, DOCX, ODT y RTF',
+    id: 'word-a-pdf', slug: 'docs/word-a-pdf', nombre: 'Word a PDF', cat: 'apdf', corto: 'DOC, DOCX, ODT y RTF',
     intro: 'Convierte documentos de texto en PDF con sus estilos, tablas, encabezados e imágenes en su sitio.',
     accion: 'Convertir a PDF', acepta: ['word'], varios: true,
     pasos: ['Suelta tus documentos', 'Elige precisión o rapidez', 'Descarga los PDF'],
@@ -107,7 +107,7 @@ const HERRAMIENTAS_DOCS: Herramienta[] = [
     claves: 'word doc docx odt rtf documento de texto a pdf pasar convertir', luego: ['unir', 'firmar', 'proteger'],
   },
   {
-    id: 'powerpoint-a-pdf', slug: 'powerpoint-a-pdf', nombre: 'PowerPoint a PDF', cat: 'apdf', corto: 'PPT, PPTX y ODP',
+    id: 'powerpoint-a-pdf', slug: 'docs/powerpoint-a-pdf', nombre: 'PowerPoint a PDF', cat: 'apdf', corto: 'PPT, PPTX y ODP',
     intro: 'Cada diapositiva pasa a ser una página, lista para enviar o imprimir sin que se mueva nada.',
     accion: 'Convertir a PDF', acepta: ['powerpoint'], varios: true,
     pasos: ['Suelta tus presentaciones', 'Elige precisión o rapidez', 'Descarga los PDF'],
@@ -115,7 +115,7 @@ const HERRAMIENTAS_DOCS: Herramienta[] = [
     claves: 'powerpoint ppt pptx odp presentacion diapositivas a pdf convertir', luego: ['comprimir', 'unir', 'pdf-a-jpg'],
   },
   {
-    id: 'excel-a-pdf', slug: 'excel-a-pdf', nombre: 'Excel a PDF', cat: 'apdf', corto: 'XLS, XLSX, ODS y CSV',
+    id: 'excel-a-pdf', slug: 'docs/excel-a-pdf', nombre: 'Excel a PDF', cat: 'apdf', corto: 'XLS, XLSX, ODS y CSV',
     intro: 'Pasa tus hojas de cálculo a páginas legibles. Tú decides la orientación y si las columnas se ajustan al ancho.',
     accion: 'Convertir a PDF', acepta: ['excel'], varios: true,
     pasos: ['Suelta tus hojas de cálculo', 'Ajusta orientación y ancho', 'Descarga los PDF'],
@@ -123,7 +123,7 @@ const HERRAMIENTAS_DOCS: Herramienta[] = [
     claves: 'excel xls xlsx ods csv hoja de calculo tabla a pdf convertir', luego: ['unir', 'numerar', 'proteger'],
   },
   {
-    id: 'jpg-a-pdf', slug: 'jpg-a-pdf', nombre: 'Imagen a PDF', cat: 'apdf', corto: 'JPG, PNG, HEIC, WebP y TIFF',
+    id: 'jpg-a-pdf', slug: 'docs/jpg-a-pdf', nombre: 'Imagen a PDF', cat: 'apdf', corto: 'JPG, PNG, HEIC, WebP y TIFF',
     intro: 'Reúne fotos y capturas en un PDF. Elige tamaño de página, orientación y margen; las fotos del iPhone también valen.',
     accion: 'Crear PDF', acepta: ['imagen'], varios: true,
     pasos: ['Suelta tus imágenes', 'Ordénalas y elige página y margen', 'Descarga un PDF o uno por imagen'],
@@ -131,7 +131,7 @@ const HERRAMIENTAS_DOCS: Herramienta[] = [
     claves: 'jpg jpeg png foto fotos imagen imagenes heic iphone webp tiff captura a pdf convertir', luego: ['ocr', 'comprimir', 'unir'],
   },
   {
-    id: 'html-a-pdf', slug: 'html-a-pdf', nombre: 'Web a PDF', cat: 'apdf', corto: 'Una dirección o un archivo HTML',
+    id: 'html-a-pdf', slug: 'docs/html-a-pdf', nombre: 'Web a PDF', cat: 'apdf', corto: 'Una dirección o un archivo HTML',
     intro: 'Guarda una página web como PDF a partir de su dirección, o convierte un archivo HTML que ya tengas.',
     accion: 'Convertir a PDF', acepta: ['html'], varios: false,
     pasos: ['Pega la dirección o suelta el HTML', 'Elige ancho de pantalla, papel y margen', 'Descarga el PDF'],
@@ -140,7 +140,7 @@ const HERRAMIENTAS_DOCS: Herramienta[] = [
     red: 'La dirección que escribes se envía al servidor de Plego, que abre la página por ti. Los archivos HTML se quedan en tu equipo.',
   },
   {
-    id: 'escanear', slug: 'escanear-pdf', nombre: 'Escanear a PDF', cat: 'apdf', corto: 'Usa la cámara como escáner',
+    id: 'escanear', slug: 'docs/escanear-pdf', nombre: 'Escanear a PDF', cat: 'apdf', corto: 'Usa la cámara como escáner',
     intro: 'Fotografía el papel y Plego detecta los bordes, lo endereza y limpia las sombras. Desde el ordenador puedes usar el móvil como escáner.',
     accion: 'Crear PDF', acepta: ['imagen'], varios: true,
     pasos: ['Abre la cámara o conecta tu móvil', 'Ajusta las esquinas y el filtro', 'Descarga el PDF'],
@@ -150,7 +150,7 @@ const HERRAMIENTAS_DOCS: Herramienta[] = [
   },
   // ───────────── Sacar del PDF
   {
-    id: 'pdf-a-word', slug: 'pdf-a-word', nombre: 'PDF a Word', cat: 'desdepdf', corto: 'Texto que se puede editar de verdad',
+    id: 'pdf-a-word', slug: 'docs/pdf-a-word', nombre: 'PDF a Word', cat: 'desdepdf', corto: 'Texto que se puede editar de verdad',
     intro: 'Reconstruye párrafos, títulos, listas, tablas e imágenes en un DOCX que se edita con normalidad.',
     accion: 'Convertir a Word', acepta: ['pdf'], varios: true,
     pasos: ['Suelta el PDF', 'Elige texto fluido o calco exacto', 'Descarga el DOCX'],
@@ -158,7 +158,7 @@ const HERRAMIENTAS_DOCS: Herramienta[] = [
     claves: 'pdf a word docx doc editar texto pasar convertir editable', luego: ['word-a-pdf', 'traducir', 'resumir'],
   },
   {
-    id: 'pdf-a-powerpoint', slug: 'pdf-a-powerpoint', nombre: 'PDF a PowerPoint', cat: 'desdepdf', corto: 'Páginas como diapositivas editables',
+    id: 'pdf-a-powerpoint', slug: 'docs/pdf-a-powerpoint', nombre: 'PDF a PowerPoint', cat: 'desdepdf', corto: 'Páginas como diapositivas editables',
     intro: 'Cada página se convierte en una diapositiva con sus textos, imágenes y formas como objetos que puedes mover.',
     accion: 'Convertir a PowerPoint', acepta: ['pdf'], varios: true,
     pasos: ['Suelta el PDF', 'Elige si las formas serán editables', 'Descarga el PPTX'],
@@ -166,7 +166,7 @@ const HERRAMIENTAS_DOCS: Herramienta[] = [
     claves: 'pdf a powerpoint pptx ppt presentacion diapositivas convertir pasar', luego: ['powerpoint-a-pdf', 'pdf-a-jpg', 'comprimir'],
   },
   {
-    id: 'pdf-a-excel', slug: 'pdf-a-excel', nombre: 'PDF a Excel', cat: 'desdepdf', corto: 'Tablas listas para calcular',
+    id: 'pdf-a-excel', slug: 'docs/pdf-a-excel', nombre: 'PDF a Excel', cat: 'desdepdf', corto: 'Tablas listas para calcular',
     intro: 'Encuentra las tablas, con líneas o sin ellas, y las lleva a celdas. Los importes llegan como números, no como texto.',
     accion: 'Convertir a Excel', acepta: ['pdf'], varios: true,
     pasos: ['Suelta el PDF', 'Elige solo tablas o todo el contenido', 'Descarga el XLSX'],
@@ -174,7 +174,7 @@ const HERRAMIENTAS_DOCS: Herramienta[] = [
     claves: 'pdf a excel xlsx xls tabla tablas datos hoja de calculo extraer tablas csv convertir', luego: ['excel-a-pdf', 'pdf-a-markdown', 'resumir'],
   },
   {
-    id: 'pdf-a-jpg', slug: 'pdf-a-jpg', nombre: 'PDF a imagen', cat: 'desdepdf', corto: 'Páginas en JPG, PNG o WebP',
+    id: 'pdf-a-jpg', slug: 'docs/pdf-a-jpg', nombre: 'PDF a imagen', cat: 'desdepdf', corto: 'Páginas en JPG, PNG o WebP',
     intro: 'Exporta cada página como imagen con la resolución que necesites, o saca las fotos originales que lleva dentro.',
     accion: 'Exportar imágenes', acepta: ['pdf'], varios: true,
     pasos: ['Suelta el PDF', 'Elige formato y resolución', 'Descarga las imágenes'],
@@ -182,7 +182,7 @@ const HERRAMIENTAS_DOCS: Herramienta[] = [
     claves: 'pdf a jpg jpeg png imagen foto imagenes capturar exportar extraer fotos convertir', luego: ['jpg-a-pdf', 'recortar', 'pdf-a-powerpoint'],
   },
   {
-    id: 'pdf-a-markdown', slug: 'pdf-a-markdown', nombre: 'PDF a Markdown', cat: 'desdepdf', corto: 'Texto limpio con su estructura',
+    id: 'pdf-a-markdown', slug: 'docs/pdf-a-markdown', nombre: 'PDF a Markdown', cat: 'desdepdf', corto: 'Texto limpio con su estructura',
     intro: 'Saca el contenido con títulos, listas, tablas y enlaces en Markdown, listo para notas, webs o asistentes de IA.',
     accion: 'Convertir a Markdown', acepta: ['pdf'], varios: true,
     pasos: ['Suelta el PDF', 'Revisa el resultado en vivo', 'Copia el texto o descárgalo'],
@@ -190,7 +190,7 @@ const HERRAMIENTAS_DOCS: Herramienta[] = [
     claves: 'pdf a markdown md texto txt copiar texto notas ia obsidian notion convertir', luego: ['resumir', 'traducir', 'pdf-a-word'],
   },
   {
-    id: 'pdf-a-pdfa', slug: 'pdf-a-pdfa', nombre: 'PDF a PDF/A', cat: 'desdepdf', corto: 'El formato para archivar años',
+    id: 'pdf-a-pdfa', slug: 'docs/pdf-a-pdfa', nombre: 'PDF a PDF/A', cat: 'desdepdf', corto: 'El formato para archivar años',
     intro: 'Prepara el documento para archivo a largo plazo: fuentes incorporadas, color definido y nada que dependa de fuera.',
     accion: 'Convertir a PDF/A', acepta: ['pdf'], varios: true,
     pasos: ['Suelta el PDF', 'Elige el nivel que te pidan', 'Descarga el PDF/A'],
@@ -199,7 +199,7 @@ const HERRAMIENTAS_DOCS: Herramienta[] = [
   },
   // ───────────── Editar
   {
-    id: 'editar', slug: 'editar-pdf', nombre: 'Editar PDF', cat: 'editar', corto: 'Texto, imágenes, formas y trazos',
+    id: 'editar', slug: 'docs/editar-pdf', nombre: 'Editar PDF', cat: 'editar', corto: 'Texto, imágenes, formas y trazos',
     intro: 'Escribe encima, corrige texto que ya existe, añade imágenes o formas, resalta y dibuja a mano.',
     accion: 'Guardar cambios', acepta: ['pdf'], varios: false,
     pasos: ['Suelta el PDF', 'Elige una herramienta y trabaja sobre la página', 'Guarda el PDF editado'],
@@ -207,7 +207,7 @@ const HERRAMIENTAS_DOCS: Herramienta[] = [
     claves: 'editar modificar escribir texto añadir imagen dibujar resaltar subrayar corregir cambiar anotar edit', luego: ['firmar', 'comprimir', 'proteger'],
   },
   {
-    id: 'formularios', slug: 'formularios-pdf', nombre: 'Formularios PDF', cat: 'editar', corto: 'Rellena o crea campos',
+    id: 'formularios', slug: 'docs/formularios-pdf', nombre: 'Formularios PDF', cat: 'editar', corto: 'Rellena o crea campos',
     intro: 'Rellena formularios desde el navegador o convierte un papel plano en uno rellenable: Plego encuentra los huecos por ti.',
     accion: 'Guardar formulario', acepta: ['pdf'], varios: false,
     pasos: ['Suelta el PDF', 'Rellena los campos o crea otros nuevos', 'Descarga el formulario'],
@@ -215,7 +215,7 @@ const HERRAMIENTAS_DOCS: Herramienta[] = [
     claves: 'formulario rellenar campos casillas crear formulario rellenable solicitud instancia forms', luego: ['firmar', 'proteger', 'unir'],
   },
   {
-    id: 'numerar', slug: 'numerar-paginas-pdf', nombre: 'Numerar páginas', cat: 'editar', corto: 'Pon número a cada hoja',
+    id: 'numerar', slug: 'docs/numerar-paginas-pdf', nombre: 'Numerar páginas', cat: 'editar', corto: 'Pon número a cada hoja',
     intro: 'Añade números donde quieras, con tu tipografía y tu formato. La vista previa te enseña cómo quedará.',
     accion: 'Numerar', acepta: ['pdf'], varios: true,
     pasos: ['Suelta el PDF', 'Elige sitio, formato y estilo', 'Descarga el PDF numerado'],
@@ -223,7 +223,7 @@ const HERRAMIENTAS_DOCS: Herramienta[] = [
     claves: 'numerar numeros de pagina numeracion paginar foliar page numbers', luego: ['unir', 'marca-de-agua', 'comprimir'],
   },
   {
-    id: 'marca-de-agua', slug: 'marca-de-agua-pdf', nombre: 'Marca de agua', cat: 'editar', corto: 'Texto o logotipo sobre las páginas',
+    id: 'marca-de-agua', slug: 'docs/marca-de-agua-pdf', nombre: 'Marca de agua', cat: 'editar', corto: 'Texto o logotipo sobre las páginas',
     intro: 'Estampa un texto o una imagen en todas las páginas y controla posición, giro y transparencia.',
     accion: 'Aplicar marca', acepta: ['pdf'], varios: true,
     pasos: ['Suelta el PDF', 'Escribe el texto o elige tu imagen', 'Descarga el PDF marcado'],
@@ -231,7 +231,7 @@ const HERRAMIENTAS_DOCS: Herramienta[] = [
     claves: 'marca de agua watermark sello logo borrador confidencial estampar', luego: ['proteger', 'comprimir', 'numerar'],
   },
   {
-    id: 'recortar', slug: 'recortar-pdf', nombre: 'Recortar PDF', cat: 'editar', corto: 'Ajusta márgenes y encuadre',
+    id: 'recortar', slug: 'docs/recortar-pdf', nombre: 'Recortar PDF', cat: 'editar', corto: 'Ajusta márgenes y encuadre',
     intro: 'Dibuja el encuadre sobre la página o deja que Plego quite los márgenes vacíos por ti.',
     accion: 'Recortar', acepta: ['pdf'], varios: false,
     pasos: ['Suelta el PDF', 'Dibuja el recuadro que quieres conservar', 'Aplícalo a una página o a todas'],
@@ -239,7 +239,7 @@ const HERRAMIENTAS_DOCS: Herramienta[] = [
     claves: 'recortar cortar margenes bordes encuadre crop area', luego: ['rotar', 'comprimir', 'pdf-a-jpg'],
   },
   {
-    id: 'censurar', slug: 'censurar-pdf', nombre: 'Censurar PDF', cat: 'editar', corto: 'Borra datos para siempre',
+    id: 'censurar', slug: 'docs/censurar-pdf', nombre: 'Censurar PDF', cat: 'editar', corto: 'Borra datos para siempre',
     intro: 'Tacha información sensible y la elimina de verdad: el texto y los píxeles tapados dejan de existir en el archivo.',
     accion: 'Censurar', acepta: ['pdf'], varios: false,
     pasos: ['Suelta el PDF', 'Marca zonas o busca datos', 'Descarga la copia limpia'],
@@ -248,7 +248,7 @@ const HERRAMIENTAS_DOCS: Herramienta[] = [
   },
   // ───────────── Proteger y firmar
   {
-    id: 'proteger', slug: 'proteger-pdf', nombre: 'Proteger PDF', cat: 'proteger', corto: 'Ponle contraseña',
+    id: 'proteger', slug: 'docs/proteger-pdf', nombre: 'Proteger PDF', cat: 'proteger', corto: 'Ponle contraseña',
     intro: 'Cifra el documento con AES de 256 bits. Nadie lo abre sin la contraseña, y puedes limitar la impresión o la copia.',
     accion: 'Proteger', acepta: ['pdf'], varios: true,
     pasos: ['Suelta el PDF', 'Escribe una contraseña segura', 'Descarga el PDF cifrado'],
@@ -256,7 +256,7 @@ const HERRAMIENTAS_DOCS: Herramienta[] = [
     claves: 'proteger contraseña clave cifrar encriptar bloquear seguro password protect', luego: ['firmar', 'comprimir', 'marca-de-agua'],
   },
   {
-    id: 'desbloquear', slug: 'desbloquear-pdf', nombre: 'Desbloquear PDF', cat: 'proteger', corto: 'Quita la contraseña',
+    id: 'desbloquear', slug: 'docs/desbloquear-pdf', nombre: 'Desbloquear PDF', cat: 'proteger', corto: 'Quita la contraseña',
     intro: 'Retira la contraseña de un PDF que es tuyo, o las limitaciones para imprimir y copiar.',
     accion: 'Desbloquear', acepta: ['pdf'], varios: true,
     pasos: ['Suelta el PDF', 'Escribe la contraseña si la pide', 'Descarga el PDF sin bloqueo'],
@@ -264,7 +264,7 @@ const HERRAMIENTAS_DOCS: Herramienta[] = [
     claves: 'desbloquear quitar contraseña clave abrir protegido desproteger unlock permisos imprimir', luego: ['editar', 'pdf-a-word', 'comprimir'],
   },
   {
-    id: 'firmar', slug: 'firmar-pdf', nombre: 'Firmar PDF', cat: 'proteger', corto: 'Tu firma o la de otras personas',
+    id: 'firmar', slug: 'docs/firmar-pdf', nombre: 'Firmar PDF', cat: 'proteger', corto: 'Tu firma o la de otras personas',
     intro: 'Dibuja, escribe o sube tu firma y colócala. También puedes firmar con certificado digital o pedir la firma a alguien.',
     accion: 'Firmar', acepta: ['pdf'], varios: false,
     pasos: ['Suelta el PDF', 'Crea tu firma y colócala en la página', 'Descarga el documento firmado'],
@@ -274,7 +274,7 @@ const HERRAMIENTAS_DOCS: Herramienta[] = [
   },
   // ───────────── Poner a punto
   {
-    id: 'comprimir', slug: 'comprimir-pdf', nombre: 'Comprimir PDF', cat: 'cuidar', corto: 'Menos peso, mismo contenido',
+    id: 'comprimir', slug: 'docs/comprimir-pdf', nombre: 'Comprimir PDF', cat: 'cuidar', corto: 'Menos peso, mismo contenido',
     intro: 'Reduce el tamaño y compara antes y después página a página. También puedes pedir un peso máximo concreto.',
     accion: 'Comprimir', acepta: ['pdf'], varios: true,
     pasos: ['Suelta el PDF', 'Elige cuánto apretar o el peso que buscas', 'Compara y descarga'],
@@ -282,7 +282,7 @@ const HERRAMIENTAS_DOCS: Herramienta[] = [
     claves: 'comprimir reducir peso tamaño pesa mucho ligero correo whatsapp adjunto compress optimizar', luego: ['proteger', 'unir', 'firmar'],
   },
   {
-    id: 'reparar', slug: 'reparar-pdf', nombre: 'Reparar PDF', cat: 'cuidar', corto: 'Rescata archivos dañados',
+    id: 'reparar', slug: 'docs/reparar-pdf', nombre: 'Reparar PDF', cat: 'cuidar', corto: 'Rescata archivos dañados',
     intro: 'Cuando un PDF no abre, Plego reconstruye su estructura y recupera las páginas que siguen dentro.',
     accion: 'Reparar', acepta: ['pdf'], varios: true,
     pasos: ['Suelta el PDF dañado', 'Plego prueba varios métodos de rescate', 'Descarga lo recuperado'],
@@ -290,7 +290,7 @@ const HERRAMIENTAS_DOCS: Herramienta[] = [
     claves: 'reparar dañado corrupto roto no abre arreglar recuperar error repair', luego: ['comprimir', 'pdf-a-pdfa', 'ocr'],
   },
   {
-    id: 'ocr', slug: 'ocr-pdf', nombre: 'OCR PDF', cat: 'cuidar', corto: 'Haz buscable un escaneo',
+    id: 'ocr', slug: 'docs/ocr-pdf', nombre: 'OCR PDF', cat: 'cuidar', corto: 'Haz buscable un escaneo',
     intro: 'Lee el texto de páginas escaneadas y lo añade en una capa invisible: podrás buscar, seleccionar y copiar.',
     accion: 'Reconocer texto', acepta: ['pdf', 'imagen'], varios: true,
     pasos: ['Suelta el escaneo', 'Elige el idioma del documento', 'Descarga el PDF con texto'],
@@ -300,7 +300,7 @@ const HERRAMIENTAS_DOCS: Herramienta[] = [
   },
   // ───────────── Entender
   {
-    id: 'resumir', slug: 'resumir-pdf', nombre: 'Resumir PDF', cat: 'entender', corto: 'Lo importante, en un minuto',
+    id: 'resumir', slug: 'docs/resumir-pdf', nombre: 'Resumir PDF', cat: 'entender', corto: 'Lo importante, en un minuto',
     intro: 'Obtén las ideas principales con la página de la que sale cada una, para que puedas comprobarlo.',
     accion: 'Resumir', acepta: ['pdf', 'word'], varios: false,
     pasos: ['Suelta el documento', 'Elige extensión y formato', 'Lee, copia o descarga'],
@@ -309,7 +309,7 @@ const HERRAMIENTAS_DOCS: Herramienta[] = [
     red: 'El modo local no envía nada. Si eliges inteligencia artificial en la nube, se envía el texto del documento, no el archivo.',
   },
   {
-    id: 'traducir', slug: 'traducir-pdf', nombre: 'Traducir PDF', cat: 'entender', corto: 'Otro idioma, mismo diseño',
+    id: 'traducir', slug: 'docs/traducir-pdf', nombre: 'Traducir PDF', cat: 'entender', corto: 'Otro idioma, mismo diseño',
     intro: 'Traduce el documento y vuelve a colocar cada texto en su sitio, con su tamaño y su color.',
     accion: 'Traducir', acepta: ['pdf'], varios: false,
     pasos: ['Suelta el PDF', 'Elige el idioma de destino', 'Descarga la traducción'],
@@ -318,7 +318,7 @@ const HERRAMIENTAS_DOCS: Herramienta[] = [
     red: 'La traducción se hace en tu dispositivo. Solo se descarga el modelo del idioma, que publica Mozilla.',
   },
   {
-    id: 'comparar', slug: 'comparar-pdf', nombre: 'Comparar PDF', cat: 'entender', corto: 'Qué cambió entre dos versiones',
+    id: 'comparar', slug: 'docs/comparar-pdf', nombre: 'Comparar PDF', cat: 'entender', corto: 'Qué cambió entre dos versiones',
     intro: 'Pon dos versiones frente a frente y Plego señala lo añadido, lo quitado y lo que se movió.',
     accion: 'Comparar', acepta: ['pdf'], varios: true,
     pasos: ['Suelta la versión anterior y la nueva', 'Recorre los cambios uno a uno', 'Descarga el informe'],
@@ -328,6 +328,8 @@ const HERRAMIENTAS_DOCS: Herramienta[] = [
 ];
 
 export const HERRAMIENTAS: Herramienta[] = [...HERRAMIENTAS_DOCS, ...HERRAMIENTAS_IMG];
+/** Página central. */
+export const CENTRAL = { titulo: 'Plego · Herramientas para PDF y fotos, sin subir tus archivos', texto: 'Dos talleres en uno: Plego Docs para tus PDF y Plego Img para tus fotos. Gratis, sin registro y sin que nada salga de tu dispositivo.' };
 export const productoDe = (h: Pick<Herramienta, 'slug'>): Producto => (h.slug.startsWith('img/') ? 'img' : 'docs');
 export const herramientas = (p: Producto) => (p === 'img' ? HERRAMIENTAS_IMG : HERRAMIENTAS_DOCS);
 export const porId = new Map(HERRAMIENTAS.map((h) => [h.id, h]));
@@ -357,8 +359,8 @@ export const NOMBRE_TIPO: Record<Tipo, string> = { pdf: 'PDF', imagen: 'imágene
 
 const VACIAS = new Set('a al ante aqui con de del el en es la las lo los mas me mi mis no o para pdf por que quiero necesito se sin su sus un una uno unos y ya archivo documento como puedo hacer hay tengo'.split(' '));
 export const limpia = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-/** Buscador por intención: puntúa cada herramienta según lo que escribe la persona. Las del otro producto salen detrás. */
-export function buscar(consulta: string, p: Producto = 'docs'): Herramienta[] {
+/** Buscador por intención: puntúa cada herramienta según lo que escribe la persona. Las del otro producto salen detrás; sin producto, van todas a la par. */
+export function buscar(consulta: string, p: Producto | null = 'docs'): Herramienta[] {
   const q = limpia(consulta).split(/[^a-z0-9/]+/).filter(Boolean);
   const utiles = q.filter((p) => !VACIAS.has(p));
   const palabras = utiles.length ? utiles : q;
@@ -372,6 +374,6 @@ export function buscar(consulta: string, p: Producto = 'docs'): Herramienta[] {
         lista.includes(p) ? exacto : raiz.length > 2 && lista.some((x) => x.startsWith(raiz)) ? parcial : 0;
       pts += Math.max(mira(nombre, 9, 7), mira(claves, 7, 5), mira(resto, 2, 1));
     }
-    return { h, pts: productoDe(h) === p ? pts : pts * (/(^| )(pdf|word|excel|imagen|foto|fotos)( |$)/.test(q.join(' ')) ? 0.9 : 0.55) };
+    return { h, pts: !p || productoDe(h) === p ? pts : pts * (/(^| )(pdf|word|excel|imagen|foto|fotos)( |$)/.test(q.join(' ')) ? 0.9 : 0.55) };
   }).filter((x) => x.pts > 1).sort((a, b) => b.pts - a.pts).map((x) => x.h);
 }

@@ -12,16 +12,16 @@ export const ETIQUETA: Record<Producto, { ancho: number; g: number; d: string; t
 };
 const PILDORA = { docs: 0, img: -352 };
 
-/** Marca completa (P plegada, letras y etiqueta del producto). El azul hereda `color`. */
-export function Logo({ alto = 34, p = 'docs' }: { alto?: number; p?: Producto }) {
-  const e = ETIQUETA[p];
+/** Marca completa (P plegada, letras y, si se indica, la etiqueta del producto). El azul hereda `color`. */
+export function Logo({ alto = 34, p }: { alto?: number; p?: Producto }) {
+  const e = p && ETIQUETA[p];
   return (
-    <svg class="logo" height={alto} viewBox={`405 30 ${1437 + e.ancho - 405 + 3} 311`} role="img" aria-label={`Plego ${e.t}`}>
+    <svg class="logo" height={alto} viewBox={`405 30 ${e ? 1435 + e.ancho - 400 : 1029} 311`} role="img" aria-label={e ? `Plego ${e.t}` : 'Plego'}>
       <path fill="var(--coral)" d={L_SOLAPA} />
       <path fill="currentColor" d={L_P} />
       <path fill="currentColor" stroke="currentColor" stroke-width="3" fill-rule="evenodd" d={LETRAS} />
-      <rect x="1437" y="101" width={e.ancho} height="170" rx="56" fill="var(--coral-marca)" />
-      <path transform={`translate(0 ${PILDORA[p]})`} fill="none" stroke="#fff" stroke-width={e.g} stroke-linecap="round" stroke-linejoin="round" d={e.d} />
+      {e && <><rect x="1437" y="101" width={e.ancho} height="170" rx="56" fill="var(--coral-marca)" />
+      <path transform={`translate(0 ${PILDORA[p]})`} fill="none" stroke="#fff" stroke-width={e.g} stroke-linecap="round" stroke-linejoin="round" d={e.d} /></>}
     </svg>
   );
 }
