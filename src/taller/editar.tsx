@@ -16,7 +16,7 @@ import { Guias } from '../ui/Objeto';
 import { Deshacer, Estuche } from '../ui/Estuche';
 import { enPagina, escribiendo, trazo, useDeshacer } from '../ui/trazo';
 import { ControlLetra } from '../ui/Letra';
-import { Color, Desliza, Grupo, avisar } from '../ui/piezas';
+import { Color, Desliza, Grupo, Iconos, avisar } from '../ui/piezas';
 import { Icono } from '../ui/Icono';
 import { base, pdfDeBytes } from './comun';
 import { deDataUrl, pideImagen } from './marcar';
@@ -32,7 +32,7 @@ const FORMAS: [Forma, string, string][] = [['rect', 'Rectángulo', 'cuadro'], ['
 export const FOSFOR = ['#ffe14d', '#8ff0a4', '#8fd8ff', '#ffb3d1', '#ffc27a', '#d6b8ff'];
 const DIBUJA: Util[] = ['resalta', 'lapiz', 'forma', 'quita'], PISTA: Partial<Record<Util, string>> = { texto: 'Toca donde quieras escribir', corrige: 'Toca una línea del documento para reescribirla', resalta: 'Arrastra sobre el texto', lapiz: 'Dibuja sobre la página', forma: 'Arrastra para dibujar la forma', quita: 'Encierra en un recuadro lo que quieras borrar' };
 
-export function Iconos<T extends string>({ rotulo, ops, valor, pon }: { rotulo: string; ops: [T, string, string][]; valor: T; pon: (v: T) => void }) { return <div class="iconos" role="radiogroup" aria-label={rotulo}>{ops.map(([v, t, i]) => <button type="button" key={v} role="radio" aria-checked={valor === v} aria-label={t} title={t} onClick={() => pon(v)}><Icono n={i} t={22} /></button>)}</div>; }
+export { Iconos };
 const ref = (r: Renglon) => `${r.c[0].toFixed(1)},${r.c[1].toFixed(1)}`;
 /** Centro de lo que se ve de una página, en puntos. */
 export function centro(m: Mando, pag: number) { const h = m.caja.querySelector(`[data-n="${pag}"] .visor-papel`), e = m.esc(pag), t = m.medida(pag); if (!h || !t) return { x: 200, y: 200 }; const a = h.getBoundingClientRect(), b = m.caja.getBoundingClientRect(), y0 = Math.max(a.top, b.top), y1 = Math.min(a.bottom, b.bottom), x0 = Math.max(a.left, b.left), x1 = Math.min(a.right, b.right); return { x: acota(((x0 + x1) / 2 - a.left) / e, 0, t.w), y: acota(((y0 + y1) / 2 - a.top) / e, 0, t.h) }; }

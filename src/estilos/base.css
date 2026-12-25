@@ -5,7 +5,7 @@
 :root {
   color-scheme: light dark;
   --tinta: #0c2064; --tinta-2: #45528a; --tinta-3: #6b77a6;
-  --coral: #fd6d42; --ambar: #ffc53d; --cielo: #4fb4f5; --rosa: #ff8fb1; --menta: #2fc6a0; --lila: #a594ff; --lima: #b9e04b;
+  --coral: #fd6d42; --coral-marca: #ff5e33; --ambar: #ffc53d; --cielo: #4fb4f5; --rosa: #ff8fb1; --menta: #2fc6a0; --lila: #a594ff; --lima: #b9e04b;
   --fondo: #eef1fa; --papel: #fff; --papel-2: #f4f6fd; --papel-3: #e6eaf7; --raya: #d5dbee; --raya-2: #b7c0de;
   --mesa: #0c2064; --mesa-2: #122a7a; --mesa-raya: #ffffff14; --mesa-raya-2: #ffffff24; --sobre-mesa: #fff; --sobre-mesa-2: #b9c5f2;
   --mal: #c8301b; --mal-f: #ffe5df; --bien: #0b7a5f; --bien-f: #d5f5ec;

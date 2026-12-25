@@ -26,6 +26,9 @@ for (const d of ['cmaps', 'standard_fonts', 'wasm', 'iccs']) await copia(`pdfjs-
 await copia('@embedpdf/pdfium/dist/pdfium.wasm', 'pdfium.wasm');
 await copia('@neslinesli93/qpdf-wasm/dist/qpdf.wasm', 'qpdf.wasm');
 
+// Redes neuronales de Plego Img: en procesador siempre, en tarjeta gráfica donde el navegador sabe
+for (const f of ['ort.wasm.min.mjs', 'ort.jspi.min.mjs', 'ort-wasm-simd-threaded.mjs', 'ort-wasm-simd-threaded.wasm', 'ort-wasm-simd-threaded.jspi.mjs', 'ort-wasm-simd-threaded.jspi.wasm']) await copia(`onnxruntime-web/dist/${f}`, `ort/${f}`);
+
 // OCR: solo los núcleos LSTM, y dos idiomas en local (el resto llega del CDN)
 await mkdir(path.join(destino, 'ocr'), { recursive: true }); await writeFile(path.join(destino, 'ocr/obrero.js'), (await readFile(path.join(raiz, 'scripts/ocr-obrero.js'), 'utf8')) + '\n' + (await readFile(path.join(nm, 'tesseract.js/dist/worker.min.js'), 'utf8')));
 for (const v of ['lstm', 'simd-lstm', 'relaxedsimd-lstm']) await copia(`tesseract.js-core/tesseract-core-${v}.wasm.js`, `ocr/tesseract-core-${v}.wasm.js`);
@@ -41,7 +44,7 @@ const fuentes = {
   cousine: ['400Regular', '700Bold', '400Regular_Italic', '700Bold_Italic'],
   carlito: ['400Regular', '700Bold', '400Regular_Italic', '700Bold_Italic'],
   caladea: ['400Regular', '700Bold', '400Regular_Italic', '700Bold_Italic'],
-  caveat: ['600SemiBold'], 'dancing-script': ['600SemiBold'], sacramento: ['400Regular'], 'homemade-apple': ['400Regular'],
+  anton: ['400Regular'], bangers: ['400Regular'], caveat: ['600SemiBold'], 'dancing-script': ['600SemiBold'], sacramento: ['400Regular'], 'homemade-apple': ['400Regular'],
 };
 const sufijo = { '400Regular': 'R', '700Bold': 'B', '400Regular_Italic': 'I', '700Bold_Italic': 'BI', '600SemiBold': 'R' };
 await mkdir(path.join(destino, 'fuentes'), { recursive: true });

@@ -1,5 +1,6 @@
 // Dibuja sobre las páginas lo que la persona ha colocado en el editor.
 import { BlendMode, LineCapStyle, PDFDocument, PDFRawStream, PDFRef, degrees, rgb, type PDFDict, type PDFImage, type PDFObject } from '@cantoo/pdf-lib';
+import { suave } from '../nucleo/suave';
 import { N, cargar, dicDe, enVisual, fuente, guardar, legible, nombre, num, type Familia } from './base';
 import { hexRgb } from '../nucleo/util';
 import { DocPdfium, type Caja } from './pdfium';
@@ -80,9 +81,5 @@ export async function dibujar(d: PDFDocument, xs: Elemento[]) {
   }
 }
 /** Puntos [x,y,x,y…] → trazo SVG con curvas intermedias. */
-export function suave(t: number[]) {
-  if (t.length < 4) return `M${t[0]} ${t[1]}l0.01 0.01`; let d = `M${r(t[0])} ${r(t[1])}`;
-  for (let i = 2; i < t.length - 2; i += 2) d += `Q${r(t[i])} ${r(t[i + 1])} ${r((t[i] + t[i + 2]) / 2)} ${r((t[i + 1] + t[i + 3]) / 2)}`;
-  return d + `L${r(t[t.length - 2])} ${r(t[t.length - 1])}`;
-}
+
 const r = (v: number) => Math.round(v * 100) / 100;

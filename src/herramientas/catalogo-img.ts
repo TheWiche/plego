@@ -1,0 +1,116 @@
+// Herramientas de Plego Img. Mismo contrato que el catálogo de documentos.
+import type { Herramienta } from './catalogo.ts';
+export const HERRAMIENTAS_IMG: Herramienta[] = [
+  // ───────────── Peso y tamaño
+  {
+    id: 'i-comprimir', slug: 'img/comprimir-imagen', nombre: 'Comprimir imagen', cat: 'medida', corto: 'Que pese menos y se vea igual',
+    intro: 'Baja el peso de tus fotos viendo el antes y el después en directo. También puedes pedir un peso máximo y Plego busca la mejor calidad que quepa.',
+    accion: 'Comprimir', acepta: ['imagen'], varios: true,
+    pasos: ['Suelta tus imágenes', 'Mueve la cortina y elige cuánto apretar', 'Descárgalas sueltas o en un ZIP'],
+    consejos: ['Con «Hasta un peso» llegas justo al límite de un formulario o de un correo.', 'Los GIF conservan su animación y los SVG siguen siendo vectores.', 'Si una imagen ya no puede pesar menos, sale intacta: nunca sale más grande.'],
+    claves: 'comprimir reducir peso bajar menos megas kb aligerar optimizar jpg png gif svg webp que pese menos ligera compress', luego: ['i-redimensionar', 'i-marca', 'i-a-jpg'],
+  },
+  {
+    id: 'i-redimensionar', slug: 'img/redimensionar-imagen', nombre: 'Redimensionar imagen', cat: 'medida', corto: 'A la medida exacta, en píxeles o en %',
+    intro: 'Tira de la esquina o escribe la medida. Hay medidas listas para redes, documentos y pantallas, y sirve para muchas fotos a la vez.',
+    accion: 'Redimensionar', acepta: ['imagen'], varios: true,
+    pasos: ['Suelta tus imágenes', 'Estira la esquina o escribe la medida', 'Descarga cada una a su tamaño'],
+    consejos: ['Si el encuadre no coincide, elige entre encajar, rellenar o estirar.', '«No agrandar» deja como están las que ya son más pequeñas.', 'Para hacer una foto más grande sin que se vea borrosa, usa Ampliar imagen.'],
+    claves: 'redimensionar cambiar tamaño medida pixeles escalar reducir ancho alto porcentaje instagram foto de perfil resize', luego: ['i-comprimir', 'i-ampliar', 'i-recortar'],
+  },
+  {
+    id: 'i-ampliar', slug: 'img/ampliar-imagen', nombre: 'Ampliar imagen', cat: 'medida', corto: 'Hasta 4 veces mayor, con más detalle',
+    intro: 'Una red neuronal rehace el detalle que falta para que la foto crezca nítida, en lugar de estirarla. Trabaja en tu propio dispositivo.',
+    accion: 'Ampliar', acepta: ['imagen'], varios: true,
+    pasos: ['Suelta la imagen', 'Elige si crece al doble o al cuádruple', 'Compara el detalle y descárgala'],
+    consejos: ['Va mejor con fotos pequeñas pero limpias que con las muy comprimidas.', 'La primera vez baja un motor de unos 20 MB; después funciona sin conexión.', 'Sirve también para dibujos, logotipos y capturas.'],
+    claves: 'ampliar agrandar aumentar calidad mejorar nitidez resolucion borrosa pixelada escalar 4k upscale hd mas grande', luego: ['i-comprimir', 'i-recortar', 'i-editor'],
+    red: 'La primera vez se descarga el motor de ampliación. Tus fotos no salen de aquí.',
+  },
+  // ───────────── Recorte y giro
+  {
+    id: 'i-recortar', slug: 'img/recortar-imagen', nombre: 'Recortar imagen', cat: 'forma', corto: 'Quédate con la parte que importa',
+    intro: 'Dibuja el recuadro encima de la foto o escribe los píxeles exactos. Con proporciones listas y también en redondo, para fotos de perfil.',
+    accion: 'Recortar', acepta: ['imagen'], varios: true,
+    pasos: ['Suelta la imagen', 'Ajusta el recuadro con el dedo o el ratón', 'Descarga solo esa parte'],
+    consejos: ['Las líneas de tercios ayudan a encuadrar.', 'Con varias fotos, cada una puede tener su propio recorte.', 'Los GIF se recortan enteros, con todos sus fotogramas.'],
+    claves: 'recortar cortar encuadrar redondo circulo cuadrada proporcion foto de perfil crop quitar bordes', luego: ['i-redimensionar', 'i-comprimir', 'i-editor'],
+  },
+  {
+    id: 'i-girar', slug: 'img/girar-imagen', nombre: 'Girar imagen', cat: 'forma', corto: 'Endereza, gira o refleja muchas a la vez',
+    intro: 'Gira cada foto por su lado, o de golpe solo las verticales o las apaisadas. También endereza un horizonte torcido grado a grado.',
+    accion: 'Girar', acepta: ['imagen'], varios: true,
+    pasos: ['Suelta tus imágenes', 'Toca cada una para girarla, o todas juntas', 'Descárgalas ya derechas'],
+    consejos: ['Toca una foto y dará un cuarto de vuelta.', '«Enderezar» recorta lo justo para que no queden picos vacíos.', '«Reflejar» arregla los selfis con el texto al revés.'],
+    claves: 'girar rotar enderezar voltear reflejar espejo vertical horizontal torcida inclinar selfi rotate flip', luego: ['i-recortar', 'i-comprimir', 'i-redimensionar'],
+  },
+  {
+    id: 'i-fondo', slug: 'img/quitar-fondo', nombre: 'Quitar fondo', cat: 'forma', corto: 'Recorta la silueta ella sola',
+    intro: 'Encuentra a la persona, el animal o el objeto y deja fuera lo demás. Sale transparente, con otro color, desenfocado o sobre otra foto.',
+    accion: 'Quitar fondo', acepta: ['imagen'], varios: true,
+    pasos: ['Suelta la foto', 'Plego separa la figura del fondo', 'Retoca el borde si hace falta y descárgala'],
+    consejos: ['Con el pincel recuperas un trozo que falte o borras uno que sobre.', 'Fondo blanco y cuadrado: justo lo que piden las tiendas en línea.', 'La primera vez baja un motor de unos 55 MB; después funciona sin conexión.'],
+    claves: 'quitar fondo eliminar borrar transparente png silueta recortar persona producto fondo blanco remove background', luego: ['i-editor', 'i-recortar', 'i-comprimir'],
+    red: 'La primera vez se descarga el motor que reconoce la figura. Tus fotos no salen de aquí.',
+  },
+  // ───────────── Formatos
+  {
+    id: 'i-a-jpg', slug: 'img/convertir-a-jpg', nombre: 'Convertir a JPG', cat: 'formato', corto: 'HEIC, PNG, RAW, PSD, TIFF, WebP…',
+    intro: 'Convierte casi cualquier imagen en un JPG que se abre en todas partes: también las del iPhone, las de cámara en RAW y las de Photoshop.',
+    accion: 'Convertir a JPG', acepta: ['imagen'], varios: true,
+    pasos: ['Suelta imágenes de cualquier formato', 'Elige la calidad', 'Descarga todas en JPG'],
+    consejos: ['Lo transparente se rellena con el color que elijas.', 'De un TIFF o un GIF con varias imágenes puedes sacar todas.', 'La foto conserva su tamaño en píxeles.'],
+    claves: 'convertir a jpg jpeg heic iphone png webp raw cr2 nef arw psd photoshop tiff svg gif avif pasar cambiar formato', luego: ['i-comprimir', 'i-redimensionar', 'jpg-a-pdf'],
+  },
+  {
+    id: 'i-desde-jpg', slug: 'img/convertir-desde-jpg', nombre: 'Convertir desde JPG', cat: 'formato', corto: 'A PNG, WebP, AVIF, GIF o GIF animado',
+    intro: 'Pasa tus JPG al formato que necesites, o junta varios en un GIF animado y míralo moverse antes de guardarlo.',
+    accion: 'Convertir', acepta: ['imagen'], varios: true,
+    pasos: ['Suelta tus JPG', 'Elige el formato de salida', 'Descarga el resultado'],
+    consejos: ['Para un GIF animado, arrastra las fotos hasta dejarlas en orden.', 'WebP y AVIF pesan mucho menos y valen para casi cualquier web.', 'También acepta otros formatos, no solo JPG.'],
+    claves: 'convertir desde jpg a png webp avif gif animado animacion crear gif fotos pasar cambiar formato', luego: ['i-comprimir', 'i-redimensionar', 'i-fondo'],
+  },
+  {
+    id: 'i-html', slug: 'img/html-a-imagen', nombre: 'HTML a imagen', cat: 'formato', corto: 'Una página web entera en una imagen',
+    intro: 'Pega una dirección o suelta un archivo HTML y sal con la página completa en JPG, PNG o SVG, compuesta para móvil, tableta u ordenador.',
+    accion: 'Hacer la imagen', acepta: ['html'], varios: false,
+    pasos: ['Pega la dirección o suelta el HTML', 'Elige el ancho de pantalla y el formato', 'Descarga la imagen'],
+    consejos: ['En SVG el texto queda nítido a cualquier tamaño.', '«Quitar lo que estorba» se lleva avisos de cookies y barras pegadas.', 'Para páginas con contraseña, guárdalas antes desde tu navegador.'],
+    claves: 'html a imagen web pagina captura pantalla url direccion screenshot jpg png svg convertir', luego: ['i-comprimir', 'i-recortar', 'i-editor'],
+    red: 'Para abrir una dirección, el servidor de Plego visita esa página pública y te la entrega. Los archivos que sueltes no salen de aquí.',
+  },
+  // ───────────── Retocar y crear
+  {
+    id: 'i-editor', slug: 'img/editor-de-fotos', nombre: 'Editor de fotos', cat: 'crear', corto: 'Filtros, luz, textos, pegatinas y marcos',
+    intro: 'Un taller completo para una foto: luz y color, filtros, recorte, textos, pegatinas, dibujo, formas y marcos. Todo se puede deshacer.',
+    accion: 'Guardar foto', acepta: ['imagen'], varios: false,
+    pasos: ['Suelta una foto', 'Coge un útil del estuche y retoca', 'Guárdala en JPG, PNG o WebP'],
+    consejos: ['«Automático» equilibra la luz y el color con un toque.', 'Mantén pulsado el ojo para ver la foto original.', 'Las pegatinas son dibujos de Plego: libres para lo que quieras.'],
+    claves: 'editor editar fotos retocar filtros efectos brillo contraste texto pegatinas stickers marco dibujar luz color blanco y negro photo editor', luego: ['i-comprimir', 'i-redimensionar', 'i-marca'],
+  },
+  {
+    id: 'i-meme', slug: 'img/crear-meme', nombre: 'Crear meme', cat: 'crear', corto: 'Con tu foto o con una plantilla',
+    intro: 'Elige una de las plantillas dibujadas por Plego o trae tu foto, escribe la gracia y colócala dentro, o fuera en una franja.',
+    accion: 'Hacer el meme', acepta: ['imagen'], varios: false,
+    pasos: ['Elige plantilla o trae tu foto', 'Escribe arriba, abajo o donde quieras', 'Compártelo'],
+    consejos: ['La letra se ajusta sola para que la frase quepa.', 'Toca un texto para moverlo, girarlo o cambiarle el tamaño.', 'Con «Texto fuera» la imagen queda limpia y la frase va en una franja.'],
+    claves: 'meme crear hacer texto gracioso plantilla frase imagen divertida', luego: ['i-comprimir', 'i-editor', 'i-redimensionar'],
+  },
+  {
+    id: 'i-marca', slug: 'img/marca-de-agua', nombre: 'Marca de agua', cat: 'crear', corto: 'Firma tus fotos con texto o logo',
+    intro: 'Pon tu nombre o tu logo en todas tus fotos de una vez. Arrástralo a su sitio y mira cómo queda en cada una.',
+    accion: 'Poner la marca', acepta: ['imagen'], varios: true,
+    pasos: ['Suelta tus fotos', 'Escribe tu firma o elige tu logo', 'Descárgalas ya firmadas'],
+    consejos: ['En mosaico es mucho más difícil de borrar.', 'La marca guarda la proporción en cada foto, sea del tamaño que sea.', 'Un logo en PNG transparente queda mejor.'],
+    claves: 'marca de agua firma logo copyright proteger fotos texto encima autor watermark', luego: ['i-comprimir', 'i-redimensionar', 'i-a-jpg'],
+  },
+  // ───────────── Proteger
+  {
+    id: 'i-caras', slug: 'img/pixelar-cara', nombre: 'Pixelar caras', cat: 'cara', corto: 'Oculta caras, matrículas y datos',
+    intro: 'Encuentra las caras y las tapa. Tú decides cuáles se ven, y puedes marcar a mano matrículas, carteles o lo que quieras ocultar.',
+    accion: 'Ocultar', acepta: ['imagen'], varios: true,
+    pasos: ['Suelta tus fotos', 'Toca las caras que quieras dejar a la vista', 'Descárgalas ya protegidas'],
+    consejos: ['Lo tapado no se puede recuperar: los píxeles originales no viajan en el archivo.', 'Sube la sensibilidad si hay caras pequeñas o de perfil.', 'Además se borran la ubicación y los datos de la cámara.'],
+    claves: 'pixelar difuminar desenfocar tapar ocultar cara rostro matricula censurar privacidad anonimo menores blur face', luego: ['i-comprimir', 'i-marca', 'i-recortar'],
+  },
+];

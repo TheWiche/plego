@@ -1,4 +1,5 @@
-import { signal } from '@preact/signals';
+import { computed, signal } from '@preact/signals';
+import type { Producto } from '../herramientas/catalogo';
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, '');
 const leer = () => {
@@ -7,6 +8,9 @@ const leer = () => {
   return '/' + p.replace(/^\/+|\/+$/g, '').replace(/(^|\/)index\.html$/, '');
 };
 export const ruta = signal(leer());
+/** Producto en el que se está. Las páginas comunes conservan el último. */
+let ultimo: Producto = (() => { try { return sessionStorage.getItem('plego-producto') === 'img' ? 'img' : 'docs'; } catch { return 'docs'; } })();
+export const producto = computed<Producto>(() => { const r = ruta.value; if (r !== '/privacidad') { ultimo = /^\/img(\/|$)/.test(r) ? 'img' : 'docs'; try { sessionStorage.setItem('plego-producto', ultimo); } catch { /* sin almacenamiento */ } } return ultimo; });
 export const enlace = (r: string) => (BASE + (r.startsWith('/') ? r : '/' + r)) || '/';
 
 export function ir(r: string, { sustituye = false } = {}) {

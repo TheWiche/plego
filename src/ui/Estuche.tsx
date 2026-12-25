@@ -3,6 +3,7 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useRef } from 'preact/hooks';
 import { escribiendo } from './trazo';
 import { Icono } from './Icono';
+import '../estilos/util.css';
 export interface Util<T extends string> { v: T; t: string; i: string; /** letra de atajo */ k?: string; no?: boolean; n?: number }
 export function Estuche<T extends string>({ ops, valor, pon, children }: { ops: (Util<T> | null)[]; valor: T | null; pon: (v: T) => void; children?: ComponentChildren }) {
   const caja = useRef<HTMLDivElement>(null), r = useRef({ ops, pon }); r.current = { ops, pon };

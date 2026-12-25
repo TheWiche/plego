@@ -1,0 +1,18 @@
+// Marcos alrededor de la foto. Medidas en milésimas del lado mayor de la foto.
+type X = CanvasRenderingContext2D;
+export type IdMarco = 'nada' | 'liso' | 'instantanea' | 'redondo' | 'doblez' | 'sello' | 'cine' | 'doble';
+export interface Marco { id: IdMarco; color: string; g: number }
+export const MARCOS: [IdMarco, string][] = [['nada', 'Ninguno'], ['liso', 'Liso'], ['doble', 'Paspartú'], ['instantanea', 'Instantánea'], ['redondo', 'Redondeado'], ['doblez', 'Esquina doblada'], ['sello', 'Sello'], ['cine', 'Cine']];
+export const SIN: Marco = { id: 'nada', color: '#ffffff', g: 50 };
+/** Cuánto sobresale por cada lado. */
+export function bordes(m: Marco, h: number): { i: number; a: number; d: number; b: number } { const g = m.g; switch (m.id) { case 'liso': return { i: g, a: g, d: g, b: g }; case 'doble': return { i: g * 1.7, a: g * 1.7, d: g * 1.7, b: g * 1.7 }; case 'instantanea': return { i: g, a: g, d: g, b: g * 3.4 }; case 'sello': return { i: g, a: g, d: g, b: g }; case 'cine': return { i: 0, a: Math.max(20, h * 0.05 + g), d: 0, b: Math.max(20, h * 0.05 + g) }; default: return { i: 0, a: 0, d: 0, b: 0 }; } }
+export const transparente = (m: Marco) => m.id === 'redondo' || m.id === 'doblez' || m.id === 'sello';
+const caja = (x: X, a: number, b: number, w: number, h: number, r: number) => { x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); };
+/** Pinta marco y foto. El lienzo ya está en milésimas; la foto mide w × h. */
+export function enmarca(x: X, m: Marco, foto: CanvasImageSource, w: number, h: number) {
+  const { i, a, d, b } = bordes(m, h), W = w + i + d, H = h + a + b, g = m.g; x.imageSmoothingQuality = 'high'; switch (m.id) {
+    case 'redondo': { x.save(); caja(x, 0, 0, W, H, Math.min(W, H) * Math.min(0.5, g / 180)); x.clip(); x.drawImage(foto, 0, 0, w, h); x.restore(); return; }
+    case 'doblez': { const s = Math.min(W, H) * (0.08 + g / 700); x.save(); x.beginPath(); x.moveTo(0, 0); x.lineTo(W - s, 0); x.lineTo(W, s); x.lineTo(W, H); x.lineTo(0, H); x.closePath(); x.clip(); x.drawImage(foto, 0, 0, w, h); const z = x.createLinearGradient(W - s, s, W - s * 1.5, s * 1.5); z.addColorStop(0, '#0007'); z.addColorStop(1, '#0000'); x.fillStyle = z; x.beginPath(); x.moveTo(W - s, 0); x.lineTo(W, s); x.lineTo(W - s * 0.6, s * 1.75); x.lineTo(W - s * 1.75, s * 0.6); x.closePath(); x.fill(); x.restore(); x.fillStyle = m.color; x.beginPath(); x.moveTo(W - s, 0); x.lineTo(W, s); x.lineTo(W - s + s * 0.14, s); x.quadraticCurveTo(W - s, s, W - s, s - s * 0.14); x.closePath(); x.fill(); return; }
+    case 'sello': { x.save(); x.beginPath(); x.rect(0, 0, W, H); const r = Math.max(5, g * 0.24), nx = Math.max(3, Math.round(W / (r * 3.1))), ny = Math.max(3, Math.round(H / (r * 3.1))); for (let k = 0; k <= nx; k++) for (const y of [0, H]) { x.moveTo((W * k) / nx + r, y); x.arc((W * k) / nx, y, r, 0, 7); } for (let k = 1; k < ny; k++) for (const q of [0, W]) { x.moveTo(q + r, (H * k) / ny); x.arc(q, (H * k) / ny, r, 0, 7); } x.fillStyle = m.color; x.fill('evenodd'); x.globalCompositeOperation = 'destination-in'; x.restore(); x.drawImage(foto, i, a, w, h); return; }
+    default: if (m.id !== 'nada') { x.fillStyle = m.id === 'cine' ? '#000000' : m.color; x.fillRect(0, 0, W, H); } x.drawImage(foto, i, a, w, h); if (m.id === 'doble') { const q = g * 0.28, claro = parseInt(m.color.slice(1, 3), 16) * 0.3 + parseInt(m.color.slice(3, 5), 16) * 0.59 + parseInt(m.color.slice(5, 7), 16) * 0.11 > 128; x.strokeStyle = claro ? '#0000003a' : '#ffffff55'; x.lineWidth = Math.max(1, g * 0.05); x.strokeRect(i - q, a - q, w + 2 * q, h + 2 * q); } }
+}

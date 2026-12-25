@@ -41,10 +41,10 @@ export { PDFArray, PDFDict, PDFDocument, PDFName, PDFNumber, PDFRawStream, PDFRe
 
 /** Fuentes TTF propias, con caché en el hilo. */
 const ttf = new Map<string, Promise<Uint8Array>>();
-export const FUENTES = { sans: 'arimo', serif: 'tinos', mono: 'cousine', carlito: 'carlito', caladea: 'caladea', caveat: 'caveat', dancing: 'dancing-script', sacramento: 'sacramento', apple: 'homemade-apple' } as const;
+export const FUENTES = { sans: 'arimo', serif: 'tinos', mono: 'cousine', carlito: 'carlito', caladea: 'caladea', caveat: 'caveat', dancing: 'dancing-script', sacramento: 'sacramento', apple: 'homemade-apple', anton: 'anton', bangers: 'bangers' } as const;
 export type Familia = keyof typeof FUENTES;
 export function bytesFuente(f: Familia, negrita = false, cursiva = false) {
-  const una = ['caveat', 'dancing', 'sacramento', 'apple'].includes(f);
+  const una = ['caveat', 'dancing', 'sacramento', 'apple', 'anton', 'bangers'].includes(f);
   const ruta = `${FUENTES[f]}-${una ? 'R' : (negrita ? 'B' : '') + (cursiva ? 'I' : '') || 'R'}.ttf`;
   let p = ttf.get(ruta);
   if (!p) { p = fetch(`${import.meta.env.BASE_URL}vendor/fuentes/${ruta}`).then(async (r) => { if (!r.ok) throw new Error('No se pudo cargar la tipografía'); return new Uint8Array(await r.arrayBuffer()); }); ttf.set(ruta, p); p.catch(() => ttf.delete(ruta)); }

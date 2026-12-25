@@ -2,7 +2,7 @@ import { zipSync } from 'fflate';
 
 export interface Archivo { nombre: string; datos: Blob }
 export const MIME: Record<string, string> = {
-  pdf: 'application/pdf', zip: 'application/zip', jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp', md: 'text/markdown;charset=utf-8', txt: 'text/plain;charset=utf-8', csv: 'text/csv;charset=utf-8', html: 'text/html;charset=utf-8',
+  gif: 'image/gif', avif: 'image/avif', svg: 'image/svg+xml', jpeg: 'image/jpeg', pdf: 'application/pdf', zip: 'application/zip', jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp', md: 'text/markdown;charset=utf-8', txt: 'text/plain;charset=utf-8', csv: 'text/csv;charset=utf-8', html: 'text/html;charset=utf-8',
   docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
   pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
   xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',

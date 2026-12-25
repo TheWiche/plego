@@ -2,17 +2,34 @@
 import { abrir, bytes, pdfDe, type Doc } from './documento';
 import { motor } from '../motor/cliente';
 import { peso, plural } from './util';
+import { extension, type Producto } from '../herramientas/catalogo';
 
 export interface Consejo { id: string; por: string }
-export interface Ficha { doc: Doc; datos: string[]; consejos: Consejo[] }
+export interface Ficha { doc: Doc; /** varias fotos a la vez */ docs?: Doc[]; datos: string[]; consejos: Consejo[] }
 
-export async function mira(f: File): Promise<Ficha> {
+const RARAS = /^(heic|heif|tiff?|psd|bmp|avif|jfif|cr[23]|nef|arw|sr2|srw|dng|orf|rw2|pef|raf|raw)$/;
+/** Lo que salta a la vista de una foto: medidas, peso, formato y datos escondidos. */
+async function miraFoto(doc: Doc): Promise<Ficha> {
+  const c: Consejo[] = [], e = extension(doc.nombre), datos = [e.toUpperCase().replace('JPEG', 'JPG'), peso(doc.peso)]; let w = 0, h = 0, alfa = false;
+  try { const { aMapa } = await import('./fotos'), m = await aMapa(doc.datos, doc.nombre); w = m.width; h = m.height; const k = document.createElement('canvas'); k.width = k.height = 24; const x = k.getContext('2d', { willReadFrequently: true })!; x.drawImage(m, 0, 0, 24, 24); alfa = x.getImageData(0, 0, 24, 24).data.some((v, i) => i % 4 === 3 && v < 250); m.close(); datos.unshift(`${w} × ${h}`); } catch { /* se verá al abrirla */ }
+  const { datosFoto } = await import('../imagen/exif'), x = await datosFoto(doc.datos).catch(() => null); if (x?.lugar) datos.push('con ubicación');
+  if (RARAS.test(e)) c.push({ id: 'i-a-jpg', por: `Los ${e.toUpperCase()} no se abren en todas partes; un JPG, sí` }); if (doc.peso > 6e5) c.push({ id: 'i-comprimir', por: `Pesa ${peso(doc.peso)}: puede quedarse en bastante menos` });
+  if (w && Math.max(w, h) < 1100 && e !== 'svg') c.push({ id: 'i-ampliar', por: 'Es pequeña: hazla más grande sin que se vea borrosa' }); if (Math.max(w, h) > 2600) c.push({ id: 'i-redimensionar', por: `Mide ${w} píxeles de ancho, más de lo que cabe en una pantalla` });
+  const mas: Consejo[] = [...(alfa ? [] : [{ id: 'i-fondo', por: 'Deja solo la figura, con fondo transparente' }]), { id: 'i-editor', por: 'Luz, filtros, textos y pegatinas' }, { id: 'i-caras', por: x?.lugar ? 'Tapa caras y borra la ubicación que lleva dentro' : 'Tapa caras o matrículas antes de publicarla' }, { id: 'i-recortar', por: 'Quédate con la parte que importa' }, { id: 'jpg-a-pdf', por: 'Pásala a PDF con el tamaño de página que quieras' }];
+  for (const m of mas) if (c.length < 5) c.push(m); return { doc, datos, consejos: c };
+}
+export async function miraFotos(docs: Doc[]): Promise<Ficha> {
+  const t = docs.reduce((a, d) => a + d.peso, 0), raras = docs.filter((d) => RARAS.test(extension(d.nombre))).length;
+  return { doc: docs[0], docs, datos: [peso(t)], consejos: [...(raras ? [{ id: 'i-a-jpg', por: `Hay ${plural(raras, 'foto')} en un formato que no se abre en todas partes` }] : []), { id: 'i-comprimir', por: `Pesan ${peso(t)} entre todas` }, { id: 'i-redimensionar', por: 'Todas a la misma medida' }, { id: 'i-marca', por: 'Fírmalas de una vez' }, { id: 'i-desde-jpg', por: 'Júntalas en un GIF animado' }, { id: 'jpg-a-pdf', por: 'Ponlas en un solo PDF' }].slice(0, 5) };
+}
+export async function mira(f: File, p: Producto = 'docs'): Promise<Ficha> {
   const doc = await abrir(f, f.name, { conBloqueo: true }), c: Consejo[] = [], datos = [peso(doc.peso)];
-  if (doc.tipo === 'imagen') return { doc, datos, consejos: [{ id: 'jpg-a-pdf', por: 'Pásala a PDF con el tamaño de página que quieras' }, { id: 'escanear', por: 'Endereza y limpia si es la foto de un papel' }, { id: 'ocr', por: 'Copia el texto que aparece en ella' }] };
+  if (doc.tipo === 'imagen' && p === 'img') return miraFoto(doc);
+  if (doc.tipo === 'imagen') return { doc, datos, consejos: [{ id: 'jpg-a-pdf', por: 'Pásala a PDF con el tamaño de página que quieras' }, { id: 'escanear', por: 'Endereza y limpia si es la foto de un papel' }, { id: 'ocr', por: 'Copia el texto que aparece en ella' }, { id: 'i-editor', por: 'Retócala: luz, filtros, textos y pegatinas' }] };
   if (doc.tipo === 'word') return { doc, datos, consejos: [{ id: 'word-a-pdf', por: 'Para enviarlo sin que se mueva nada' }, { id: 'resumir', por: 'Saca lo importante en un minuto' }] };
   if (doc.tipo === 'excel') return { doc, datos, consejos: [{ id: 'excel-a-pdf', por: 'Para imprimirlo o enviarlo con las columnas en su sitio' }] };
   if (doc.tipo === 'powerpoint') return { doc, datos, consejos: [{ id: 'powerpoint-a-pdf', por: 'Una página por diapositiva' }] };
-  if (doc.tipo === 'html') return { doc, datos, consejos: [{ id: 'html-a-pdf', por: 'Guárdalo como PDF con sus enlaces' }] };
+  if (doc.tipo === 'html') { const c = [{ id: 'html-a-pdf', por: 'Guárdalo como PDF con sus enlaces' }, { id: 'i-html', por: 'Conviértelo en una imagen de la página entera' }]; return { doc, datos, consejos: p === 'img' ? c.reverse() : c }; }
   if (doc.bloqueado) return { doc, datos: [...datos, 'con contraseña'], consejos: [{ id: 'desbloquear', por: 'Pide contraseña para abrirse' }] };
   const n = doc.paginas.value; datos.unshift(plural(n, 'página')); if (doc.cifrado) { datos.push('con límites'); c.push({ id: 'desbloquear', por: 'Tiene límites para imprimir o copiar' }); }
   const pdf = await pdfDe(doc), b = await bytes(doc.datos); const [letras, campos, medidas] = await Promise.all([motor().cuentaTexto(b, 40).catch(() => [] as number[]), pdf.getFieldObjects().catch(() => null), motor().medidas(b).catch(() => [])]);

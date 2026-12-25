@@ -1,5 +1,12 @@
 // Catálogo de herramientas: única fuente de nombres, textos, rutas y relaciones.
-export type Categoria = 'organizar' | 'apdf' | 'desdepdf' | 'editar' | 'proteger' | 'cuidar' | 'entender';
+import { HERRAMIENTAS_IMG } from './catalogo-img.ts';
+/** Dos productos con el mismo taller: documentos en `/`, imágenes en `/img`. */
+export type Producto = 'docs' | 'img';
+export const PRODUCTOS: Record<Producto, { nombre: string; ruta: string; que: string; lema: string; resumen: string }> = {
+  docs: { nombre: 'Plego Docs', ruta: '/', que: 'PDF y documentos', lema: 'Todas las herramientas PDF, sin subir tus archivos', resumen: 'Une, divide, comprime, convierte, edita y firma PDF desde el móvil o el ordenador. Gratis, sin registro y sin que tus archivos salgan de tu dispositivo.' },
+  img: { nombre: 'Plego Img', ruta: '/img', que: 'Fotos e imágenes', lema: 'Todas las herramientas de imagen, sin subir tus fotos', resumen: 'Comprime, redimensiona, recorta, convierte, amplía y retoca fotos desde el móvil o el ordenador. Gratis, sin registro y sin que tus fotos salgan de tu dispositivo.' },
+};
+export type Categoria = 'organizar' | 'apdf' | 'desdepdf' | 'editar' | 'proteger' | 'cuidar' | 'entender' | 'medida' | 'forma' | 'formato' | 'crear' | 'cara';
 export type Tipo = 'pdf' | 'imagen' | 'word' | 'powerpoint' | 'excel' | 'html';
 
 export interface Herramienta {
@@ -31,10 +38,16 @@ export const CATEGORIAS: Record<Categoria, { nombre: string; frase: string; colo
   proteger: { nombre: 'Proteger y firmar', frase: 'Contraseñas y firmas', color: 'menta' },
   cuidar: { nombre: 'Poner a punto', frase: 'Peso, daños y escaneos', color: 'lila' },
   entender: { nombre: 'Entender', frase: 'Lee menos, comprende más', color: 'lima' },
+  medida: { nombre: 'Peso y tamaño', frase: 'Más ligera, más pequeña o más grande', color: 'cielo' },
+  forma: { nombre: 'Recortar y girar', frase: 'Quédate con lo que importa', color: 'lima' },
+  formato: { nombre: 'Cambiar de formato', frase: 'Que se abra donde tú quieras', color: 'ambar' },
+  crear: { nombre: 'Retocar y crear', frase: 'Dale tu toque', color: 'rosa' },
+  cara: { nombre: 'Proteger', frase: 'Lo que nadie debe ver', color: 'menta' },
 };
-export const ORDEN_CATEGORIAS = Object.keys(CATEGORIAS) as Categoria[];
+const DE_IMG = ['medida', 'forma', 'formato', 'crear', 'cara'];
+export const categorias = (p: Producto) => (Object.keys(CATEGORIAS) as Categoria[]).filter((c) => DE_IMG.includes(c) === (p === 'img'));
 
-export const HERRAMIENTAS: Herramienta[] = [
+const HERRAMIENTAS_DOCS: Herramienta[] = [
   // ───────────── Organizar
   {
     id: 'unir', slug: 'unir-pdf', nombre: 'Unir PDF', cat: 'organizar', corto: 'Varios archivos, un solo PDF',
@@ -314,12 +327,16 @@ export const HERRAMIENTAS: Herramienta[] = [
   },
 ];
 
+export const HERRAMIENTAS: Herramienta[] = [...HERRAMIENTAS_DOCS, ...HERRAMIENTAS_IMG];
+export const productoDe = (h: Pick<Herramienta, 'slug'>): Producto => (h.slug.startsWith('img/') ? 'img' : 'docs');
+export const herramientas = (p: Producto) => (p === 'img' ? HERRAMIENTAS_IMG : HERRAMIENTAS_DOCS);
 export const porId = new Map(HERRAMIENTAS.map((h) => [h.id, h]));
 export const porSlug = new Map(HERRAMIENTAS.map((h) => [h.slug, h]));
 
+export const RAW = ['cr2', 'cr3', 'nef', 'arw', 'sr2', 'srw', 'dng', 'orf', 'rw2', 'pef', 'raf', 'raw'];
 const EXT: Record<Tipo, string[]> = {
   pdf: ['pdf'],
-  imagen: ['jpg', 'jpeg', 'png', 'webp', 'heic', 'heif', 'gif', 'bmp', 'tif', 'tiff', 'avif', 'svg'],
+  imagen: ['jpg', 'jpeg', 'png', 'webp', 'heic', 'heif', 'gif', 'bmp', 'tif', 'tiff', 'avif', 'svg', 'jfif', 'psd', ...RAW],
   word: ['docx', 'doc', 'odt', 'rtf', 'txt', 'docm', 'dotx'],
   powerpoint: ['pptx', 'ppt', 'odp', 'pptm', 'ppsx', 'pps', 'potx'],
   excel: ['xlsx', 'xls', 'ods', 'csv', 'xlsm', 'xltx', 'tsv'],
@@ -338,10 +355,10 @@ export const aceptaDe = (tipos: Tipo[]) =>
   tipos.flatMap((t) => [...EXT[t].map((e) => '.' + e), ...(t === 'pdf' ? ['application/pdf'] : t === 'imagen' ? ['image/*'] : [])]).join(',');
 export const NOMBRE_TIPO: Record<Tipo, string> = { pdf: 'PDF', imagen: 'imágenes', word: 'Word', powerpoint: 'PowerPoint', excel: 'Excel', html: 'HTML' };
 
-const VACIAS = new Set('a al ante con de del el en es la las lo los mas me mi mis no o para pdf por que quiero necesito se sin su sus un una uno unos y ya archivo documento como puedo hacer hay tengo'.split(' '));
+const VACIAS = new Set('a al ante aqui con de del el en es la las lo los mas me mi mis no o para pdf por que quiero necesito se sin su sus un una uno unos y ya archivo documento como puedo hacer hay tengo'.split(' '));
 export const limpia = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-/** Buscador por intención: puntúa cada herramienta según lo que escribe la persona. */
-export function buscar(consulta: string): Herramienta[] {
+/** Buscador por intención: puntúa cada herramienta según lo que escribe la persona. Las del otro producto salen detrás. */
+export function buscar(consulta: string, p: Producto = 'docs'): Herramienta[] {
   const q = limpia(consulta).split(/[^a-z0-9/]+/).filter(Boolean);
   const utiles = q.filter((p) => !VACIAS.has(p));
   const palabras = utiles.length ? utiles : q;
@@ -355,6 +372,6 @@ export function buscar(consulta: string): Herramienta[] {
         lista.includes(p) ? exacto : raiz.length > 2 && lista.some((x) => x.startsWith(raiz)) ? parcial : 0;
       pts += Math.max(mira(nombre, 9, 7), mira(claves, 7, 5), mira(resto, 2, 1));
     }
-    return { h, pts };
+    return { h, pts: productoDe(h) === p ? pts : pts * (/(^| )(pdf|word|excel|imagen|foto|fotos)( |$)/.test(q.join(' ')) ? 0.9 : 0.55) };
   }).filter((x) => x.pts > 1).sort((a, b) => b.pts - a.pts).map((x) => x.h);
 }

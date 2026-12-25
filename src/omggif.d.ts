@@ -1,0 +1,1 @@
+declare module 'omggif' { export class GifReader { constructor(b: Uint8Array); width: number; height: number; numFrames(): number; loopCount(): number | null; frameInfo(i: number): { x: number; y: number; width: number; height: number; delay: number; disposal: number; transparent_index: number | null }; decodeAndBlitFrameRGBA(i: number, d: Uint8Array): void } }
