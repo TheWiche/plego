@@ -1,7 +1,7 @@
 // Las órdenes de impresión escritas como SVG: vectores de verdad, con las letras convertidas en trazados para que se vea igual en todas partes.
 import fontkit from '@cantoo/fontkit';
 import { bytesFuente } from '../base';
-import { caja, lleva } from './dibujo';
+import { caja, lleva } from './trazo';
 import type { Impresion } from './tipos';
 const n = (v: number) => String(Math.round(v * 100) / 100), esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 const b64 = (b: Uint8Array) => { let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000)); return btoa(s); };

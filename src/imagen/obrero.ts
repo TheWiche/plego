@@ -5,6 +5,7 @@ import { ajusta, type Ajustes, type Tono } from './ajustes';
 import { afila, conAlfa, encima, escala, gira, inclina, recorta, silueta, sobre, type Cuadro } from './escala';
 import { indexa, paleta } from './cuantiza';
 import { pngLlano, pngPaleta } from './png';
+import { EscribeWebp, fotogramasWebp } from './webp';
 import { EscribeGif, fotogramas, type OpGif } from './gif';
 export type Formato = 'jpg' | 'png' | 'webp' | 'avif' | 'gif' | 'svg';
 export interface Codigo { f: Exclude<Formato, 'svg'>; /** 0 a 100; en PNG, 100 = sin pérdida */ q: number; /** peso máximo en bytes */ tope?: number; fondo?: readonly number[] }
@@ -33,6 +34,7 @@ async function hastaTope(c: Cuadro, k: Codigo): Promise<Hecho> {
 }
 export interface Trato { /** grados, antes que nada */ fino?: number; recorta?: [number, number, number, number]; cuartos?: number; h?: boolean; v?: boolean; medida?: [number, number]; /** ancho, alto y color del lienzo final */ margen?: number[]; encima?: Cuadro }
 const trata = (c: Cuadro, t: Trato) => { if (t.fino && c.w > 2 && c.h > 2) c = inclina(c, t.fino); if (t.recorta) c = recorta(c, ...t.recorta); if (t.cuartos || t.h || t.v) c = gira(c, t.cuartos ?? 0, t.h, t.v); if (t.medida) c = escala(c, ...t.medida); if (t.margen) { const [w, h, r, g, b, a] = t.margen, d = new Uint8ClampedArray(w * h * 4), u = new Uint32Array(d.buffer); u.fill(((a << 24) | (b << 16) | (g << 8) | r) >>> 0); const x = Math.round((w - c.w) / 2), y = Math.round((h - c.h) / 2); for (let i = Math.max(0, -y); i < c.h && y + i < h; i++) for (let k = Math.max(0, -x); k < c.w && x + k < w; k++) { const p = (i * c.w + k) * 4, q = ((y + i) * w + x + k) * 4, z = c.d[p + 3] / 255, m = a / 255, s = z + m * (1 - z); if (!s) continue; for (let j = 0; j < 3; j++) d[q + j] = (c.d[p + j] * z + d[q + j] * m * (1 - z)) / s; d[q + 3] = s * 255; } c = { w, h, d }; } if (t.encima) { c = { ...c, d: c.d.slice() }; encima(c, t.encima); } return c; };
+const cuadros = (b: Uint8Array) => (b[0] === 0x52 ? fotogramasWebp(b) : fotogramas(b));
 export const api = {
   async codifica(c: Cuadro, t: Trato, k: Codigo): Promise<Hecho> { c = trata(c, t); if (k.f === 'jpg') sobre(c, k.fondo ?? [255, 255, 255]); return k.tope ? hastaTope(c, k) : { b: await una(c, k.f, k.q), w: c.w, h: c.h, q: k.q }; },
   async trata(c: Cuadro, t: Trato): Promise<Cuadro> { return trata(c, t); },
@@ -41,10 +43,10 @@ export const api = {
   async silueta(c: Cuadro, m: Cuadro): Promise<Cuadro> { return silueta(c, m); },
   async crece(c: Cuadro, w: number, h: number): Promise<Cuadro> { return afila(escala(c, w, h), 0.35); },
   async oxipng(b: Uint8Array) { return aprieta(b, 3); },
-  /** GIF animado de principio a fin: nunca están todos los fotogramas en memoria. */
-  async anima(b: Uint8Array, t: Trato, o: OpGif, avance: (f: number) => void): Promise<Hecho> { const g = new EscribeGif(o); let w = 0, h = 0; for (const f of fotogramas(b)) { const c = trata(f.c, t); w = c.w; h = c.h; g.suma({ c, t: f.t }); avance((f.i + 1) / f.n); } return { b: g.fin(), w, h, q: 0 }; },
+  /** Animación de principio a fin, de GIF o WebP a GIF o WebP: nunca están todos los fotogramas en memoria. */
+  async anima(b: Uint8Array, t: Trato, o: OpGif & { /** con calidad, sale en WebP */ q?: number }, avance: (f: number) => void): Promise<Hecho> { const q = o.q, g = q === undefined ? new EscribeGif(o) : new EscribeWebp(o.vueltas, (c) => una(c, 'webp', q)); let w = 0, h = 0; for await (const f of cuadros(b)) { const c = trata(f.c, t); w = c.w; h = c.h; await g.suma({ c, t: f.t }); avance((f.i + 1) / f.n); } return { b: g.fin(), w, h, q: 0 }; },
   async nuevoGif(cs: Cuadro[], tiempos: number[], o: OpGif, avance: (f: number) => void): Promise<Hecho> { const g = new EscribeGif(o); cs.forEach((c, i) => { g.suma({ c, t: tiempos[i] }); avance((i + 1) / cs.length); }); return { b: g.fin(), w: cs[0].w, h: cs[0].h, q: 0 }; },
-  async fotogramas(b: Uint8Array): Promise<{ w: number; h: number; fs: { d: Uint8ClampedArray; t: number }[] }> { const fs: { d: Uint8ClampedArray; t: number }[] = []; let w = 0, h = 0; for (const f of fotogramas(b)) { w = f.c.w; h = f.c.h; fs.push({ d: f.c.d.slice(), t: f.t }); if (fs.length * w * h > 2e8) break; } return { w, h, fs }; },
+  async fotogramas(b: Uint8Array): Promise<{ w: number; h: number; fs: { d: Uint8ClampedArray; t: number }[] }> { const fs: { d: Uint8ClampedArray; t: number }[] = []; let w = 0, h = 0; for await (const f of cuadros(b)) { w = f.c.w; h = f.c.h; fs.push({ d: f.c.d.slice(), t: f.t }); if (fs.length * w * h > 2e8) break; } return { w, h, fs }; },
 };
 const mueve = (v: any): Transferable[] => { const o: Transferable[] = [], ve = (x: any) => { if (!x || typeof x !== 'object') return; if (ArrayBuffer.isView(x)) { if (!(x.buffer instanceof ArrayBuffer) || o.includes(x.buffer)) return; o.push(x.buffer); } else for (const k of Object.values(x)) ve(k); }; ve(v); return o; };
 if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope) self.onmessage = async ({ data: { id, fn, a } }: MessageEvent) => { try { const r = await (api as any)[fn](...a, (f: number) => self.postMessage({ id, av: f })); self.postMessage({ id, r }, { transfer: mueve(r) } as any); } catch (e) { self.postMessage({ id, e: String((e as Error)?.message ?? e) }); } };

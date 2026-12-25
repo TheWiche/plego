@@ -1,10 +1,10 @@
-<p align="center"><img src="public/iconos/portada.png" alt="Plego" width="640"></p>
+<p align="center"><img src="public/iconos/portada.png" alt="Plego Docs" width="400"> <img src="public/iconos/portada-img.png" alt="Plego Img" width="400"></p>
 
 # Plego
 
-Todas las herramientas PDF, en el navegador y sin subir los archivos. Funciona en teléfonos y en ordenadores, se puede instalar y sigue funcionando sin conexión.
+Todas las herramientas PDF (**Plego Docs**) y de imagen (**Plego Img**), en el navegador y sin subir los archivos. Funciona en teléfonos y en ordenadores, se puede instalar y sigue funcionando sin conexión.
 
-## Herramientas
+## Plego Docs
 
 | | |
 |---|---|
@@ -16,6 +16,18 @@ Todas las herramientas PDF, en el navegador y sin subir los archivos. Funciona e
 | **Seguridad** | Proteger, desbloquear, firmar (dibujo, certificado digital y firma a distancia) |
 | **Entender** | Resumir, comparar, traducir |
 | **Flujos** | Encadenar varias herramientas y repetirlas de una vez |
+
+## Plego Img
+
+| | |
+|---|---|
+| **Peso y tamaño** | Comprimir, redimensionar, ampliar con más detalle |
+| **Recortar y girar** | Recortar, girar y enderezar, quitar el fondo |
+| **Cambiar de formato** | A JPG (HEIC, RAW, PSD, TIFF, SVG…), desde JPG (PNG, WebP, AVIF, GIF animado), página web a imagen o SVG |
+| **Retocar y crear** | Editor de fotos, memes, marca de agua |
+| **Proteger** | Pixelar caras y matrículas |
+
+Los GIF y WebP animados siguen moviéndose al comprimirlos, cambiarles la medida, recortarlos o marcarlos.
 
 ## Desarrollo
 
@@ -31,8 +43,10 @@ npx wrangler dev --port 8787         # opcional: el servidor, en otra terminal
 
 | Carpeta | Qué hay |
 |---|---|
-| `src/herramientas/catalogo.ts` | La lista de herramientas: nombres, textos, pasos y consejos |
-| `src/taller` | La pantalla de cada herramienta |
+| `src/herramientas` | Las listas de herramientas de Docs y de Img: nombres, textos, pasos y consejos |
+| `src/taller` | La pantalla de cada herramienta (las de imagen, en `src/taller/img`) |
+| `src/imagen` | Los motores de imagen: códecs, GIF y WebP animados, filtros, inteligencia artificial |
+| `public/modelos` | Los modelos de inteligencia artificial, que se descargan al usarlos |
 | `src/motor` | Los motores que leen y escriben archivos |
 | `src/nucleo` | Piezas comunes: documentos, texto, firma, traducción, cifrado |
 | `worker` | El servidor opcional |
@@ -68,4 +82,8 @@ Los idiomas de OCR que no son español o inglés se descargan de jsDelivr.
 
 ## Con qué está hecho
 
-[pdf.js](https://mozilla.github.io/pdf.js/), [PDFium](https://pdfium.googlesource.com/pdfium/), [qpdf](https://qpdf.sourceforge.io/), [pdf-lib](https://github.com/cantoo-scribe/pdf-lib), [LibreOffice](https://www.libreoffice.org/) en WebAssembly, [Tesseract](https://github.com/tesseract-ocr/tesseract), [Bergamot](https://browser.mt/) con los [modelos de traducción de Mozilla](https://mozilla.github.io/translations/firefox-models/), [node-forge](https://github.com/digitalbazaar/forge), [libheif](https://github.com/strukturag/libheif), [Preact](https://preactjs.com/) y [Vite](https://vite.dev/). Cada proyecto conserva su licencia.
+[pdf.js](https://mozilla.github.io/pdf.js/), [PDFium](https://pdfium.googlesource.com/pdfium/), [qpdf](https://qpdf.sourceforge.io/), [pdf-lib](https://github.com/cantoo-scribe/pdf-lib), [LibreOffice](https://www.libreoffice.org/) en WebAssembly, [Tesseract](https://github.com/tesseract-ocr/tesseract), [Bergamot](https://browser.mt/) con los [modelos de traducción de Mozilla](https://mozilla.github.io/translations/firefox-models/), [node-forge](https://github.com/digitalbazaar/forge), [libheif](https://github.com/strukturag/libheif), [Preact](https://preactjs.com/) y [Vite](https://vite.dev/). 
+
+Para las imágenes: [jSquash](https://github.com/jamsinclair/jSquash) (MozJPEG, libwebp, libavif y OxiPNG), [LibRaw](https://www.libraw.org/), [SVGO](https://svgo.dev/), [omggif](https://github.com/deanm/omggif) y [ONNX Runtime Web](https://onnxruntime.ai/), con estos modelos: [IS-Net](https://github.com/xuebinqin/DIS) y [U²-Net](https://github.com/xuebinqin/U-2-Net) (Apache 2.0) para el fondo, [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN) (BSD de 3 cláusulas) para ampliar y [YuNet](https://github.com/opencv/opencv_zoo) (MIT) para las caras.
+
+Cada proyecto conserva su licencia. Las fotos de ejemplo son de dominio público: cuadros del Metropolitan Museum of Art y del Cleveland Museum of Art, y fotografías CC0 de scikit-image. Las pegatinas y las plantillas de memes están dibujadas para Plego.
