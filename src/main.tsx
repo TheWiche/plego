@@ -1,3 +1,4 @@
+import './nucleo/antiguos';
 import { render } from 'preact';
 import './estilos/fuentes.css';
 import './estilos/base.css';

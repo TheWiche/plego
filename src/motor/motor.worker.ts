@@ -1,3 +1,4 @@
+import '../nucleo/antiguos';
 // Hilo de trabajo: aquí ocurre todo el proceso, sin bloquear la interfaz ni enviar nada fuera.
 import { PDFDocument, PDFHexString, PDFString, type PDFDict } from '@cantoo/pdf-lib';
 import { Aviso, rangoOrdenado } from '../nucleo/util';

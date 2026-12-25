@@ -42,7 +42,7 @@ export function espacio(cs: PDFObject | undefined): Espacio | null {
 
 let jpx: Promise<any> | null = null;
 /** Descodificadores de pdf.js para los formatos que el navegador no conoce (JPEG 2000, JBIG2). */
-export const descodificadores = () => (jpx ??= import('pdfjs-dist/image_decoders/pdf.image_decoders.min.mjs' as string));
+export const descodificadores = () => (jpx ??= import('pdfjs-dist/legacy/image_decoders/pdf.image_decoders.min.mjs' as string));
 
 export interface Mapa { c: OffscreenCanvas; ancho: number; alto: number; gris: boolean; bn: boolean }
 /** Imagen incrustada → lienzo RGB. Devuelve null si el caso es demasiado raro para tocarlo. */

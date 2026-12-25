@@ -1,6 +1,6 @@
 // Carga perezosa de pdf.js y lectura por trozos desde el Blob (no duplica memoria con archivos grandes).
 import type { PDFDocumentProxy, PDFPageProxy } from 'pdfjs-dist';
-import urlObrero from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url';
+import urlObrero from './pdf.obrero.ts?worker&url';
 
 type Lib = typeof import('pdfjs-dist');
 let lib: Promise<Lib> | null = null;
