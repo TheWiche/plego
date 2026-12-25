@@ -105,6 +105,7 @@ const crear = (avance: Av) => ({
       return out;
     } finally { d.cerrar(); }
   },
+  async informe(a: Uint8Array, b: Uint8Array, I: import('./informe').DatosInforme) { const plana = async (x: Uint8Array) => { const d = await DocPdfium.abrir(x); try { for (let i = 0; i < d.paginas; i++) d.aplanar(i); return d.guardar(); } finally { d.cerrar(); } }; return (await import('./informe')).informeCambios(await plana(a), await plana(b), I, avance); },
   /** Página a mapa de bits para OCR o comparación. */
   async mapa(b: Uint8Array, pagina: number, escala: number) { const d = await DocPdfium.abrir(b); try { return d.pintar(pagina - 1, escala, { maxPx: 24e6 }); } finally { d.cerrar(); } },
   async fotosInternas(b: Uint8Array, base: string): Promise<PaginaPintada[]> { return extraerFotos(b, base, avance); },

@@ -1,5 +1,5 @@
 // Utilidades comunes sobre pdf-lib
-import { PDFArray, PDFDict, PDFDocument, PDFName, PDFNumber, PDFRawStream, PDFRef, PDFStream, PDFObject, PDFPage, concatTransformationMatrix, popGraphicsState, pushGraphicsState, type PDFFont } from '@cantoo/pdf-lib';
+import { PDFArray, PDFDict, PDFDocument, PDFName, PDFNumber, PDFRawStream, PDFRef, PDFStream, PDFObject, PDFPage, concatTransformationMatrix, popGraphicsState, pushGraphicsState, rgb, type PDFFont } from '@cantoo/pdf-lib';
 import fontkit from '@cantoo/fontkit';
 
 export const N = PDFName.of;
@@ -13,6 +13,7 @@ export const mult = (m: Matriz, n: Matriz): Matriz => [
 export const aplica = (m: Matriz, x: number, y: number): [number, number] => [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]];
 export const inversa = (m: Matriz): Matriz => { const d = m[0] * m[3] - m[1] * m[2] || 1e-9; return [m[3] / d, -m[1] / d, -m[2] / d, m[0] / d, (m[2] * m[5] - m[3] * m[4]) / d, (m[1] * m[4] - m[0] * m[5]) / d]; };
 
+export const color3 = (h: string) => { const v = parseInt(h.replace('#', ''), 16); return rgb((v >> 16) / 255, ((v >> 8) & 255) / 255, (v & 255) / 255); };
 export interface Visual { ancho: number; alto: number; giro: number; /** visual (origen abajo-izquierda, tal como se ve) → usuario */ aUsuario: Matriz }
 /** Geometría de la página tal y como se ve: aplica recorte y giro. */
 export function visual(p: PDFPage): Visual {
