@@ -71,6 +71,8 @@ async function preciso(d: Doc, op: OOfi, avance: Contexto['avance'], senal: Abor
   if (d.tipo === 'excel' && (op.orient !== 'auto' || op.ajuste !== 'libro' || op.papel !== 'libro' || op.rejas || op.hojas !== 'todas')) { if (e !== 'xlsx' || b[0] === 0xd0) { b = await pasa(b, e, 'xlsx', '', 0, 0.45); e = 'xlsx'; clave = undefined; } b = (await import('../motor/imprenta/libro')).preparaLibro(b, op); return pasa(b, e, 'pdf', '', 0.45, 1); }
   return pasa(b, e, 'pdf', d.tipo === 'powerpoint' && op.ocultas ? '{"ExportHiddenSlides":{"type":"boolean","value":"true"}}' : '');
 }
+/** Un documento de Word como PDF, por el camino más corto que lo sepa leer. */
+export async function wordAPdf(d: Doc, avance: Contexto['avance'], senal: AbortSignal): Promise<Blob> { const op = iniOfi(); if (LIGERO.test(extension(d.nombre))) try { return await ligero(d, op, avance, senal); } catch (e) { if (senal.aborted || !hayOffice()) throw e; } return new Blob([(await preciso(d, op, avance, senal)) as BlobPart], { type: 'application/pdf' }); }
 /** Vuelve a generar un PDF de muestra cada vez que cambia `k`, sin parpadeos. */
 export function useVivo(k: string, haz: () => Promise<Blob>, ms = 220) {
   const [d, pon] = useState<Doc | null>(null), [mal, ponMal] = useState(''), [va, ponVa] = useState(true), n = useRef(0), f = useRef(haz); f.current = haz;
