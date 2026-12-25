@@ -7,11 +7,24 @@ const CAB = { 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 
 /** Solo las páginas de Plego pueden usarlo: así no sirve de atajo para nadie más. */
 function deCasa(r: Request, u: URL) { const s = r.headers.get('sec-fetch-site'); if (s) return s === 'same-origin'; const o = r.headers.get('origin') ?? r.headers.get('referer'); try { return !!o && new URL(o).host === u.host; } catch { return false; } }
 const frena = async (l: RateLimit | undefined, r: Request) => { if (l && !(await l.limit({ key: r.headers.get('cf-connecting-ip') ?? 'x' })).success) throw new Fallo('Demasiadas peticiones seguidas. Espera un minuto.', 429); };
+/** Catálogo público de modelos de traducción de Mozilla (MPL-2.0). No admite peticiones desde otras webs, así que pasa por aquí y se queda en la caché. */
+const MODELOS = 'https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/', PIEZA = /^models\/[a-z_]{2,8}-[a-z_]{2,8}\/[\w.-]{1,120}\/exported\/[\w.-]{1,80}\.gz$/, ESTADOS = ['Release', 'Release Desktop', 'Release Android'];
+interface Modelo { releaseStatus: string | null; files: Record<string, { path: string; uncompressedSize?: number; uncompressedHash?: string }> }
+async function listaModelos(): Promise<Record<string, unknown>> {
+  const r = await fetch(MODELOS + 'db/models.json', { cf: { cacheEverything: true, cacheTtl: 86400 } }); if (!r.ok) throw new Fallo('La lista de idiomas no responde ahora mismo.', 502); const d = (await r.json()) as { models: Record<string, Modelo[]> }, l: Record<string, unknown> = {};
+  for (const [k, xs] of Object.entries(d.models)) { const x = xs.filter((y) => ESTADOS.includes(y.releaseStatus ?? '')).sort((a, b) => ESTADOS.indexOf(a.releaseStatus!) - ESTADOS.indexOf(b.releaseStatus!))[0], f = x?.files, vocs = f?.vocab ? [f.vocab] : f?.srcVocab && f.trgVocab ? [f.srcVocab, f.trgVocab] : null; if (!f?.model || !f.lexicalShortlist || !vocs) continue; const ps = [f.model, f.lexicalShortlist, ...vocs]; if (ps.some((y) => !PIEZA.test(y.path))) continue; l[k.replace('-', '>').replace(/zh(_hant)?/, (_, h) => (h ? 'zh-Hant' : 'zh-Hans'))] = { modelo: f.model.path, atajos: f.lexicalShortlist.path, vocs: vocs.map((y) => y.path), h: f.model.uncompressedHash, n: Math.round((f.model.uncompressedSize ?? 31e6) * 0.74) }; }
+  return l;
+}
 const IMAGEN = /^(image\/|text\/css|font\/|application\/(x-)?font|application\/vnd\.ms-fontobject)/i;
 async function api(r: Request, env: Env, u: URL): Promise<Response> {
   const [, , que, id, sub] = u.pathname.split('/'), local = env.PERMITE_LOCAL === '1';
   if (que === 'estado') return json({ web: 'simple', salas: true, ia: !!env.IA });
   if (!deCasa(r, u)) return json({ error: 'No permitido.' }, 403);
+  if (que === 'modelos' && r.method === 'GET') { await frena(env.LIM_REC, r); return Response.json(await listaModelos(), { headers: { ...CAB, 'cache-control': 'public, max-age=86400' } }); }
+  if (que === 'modelo' && r.method === 'GET') {
+    await frena(env.LIM_REC, r); const ruta = u.pathname.slice('/api/modelo/'.length); if (!PIEZA.test(ruta) || ruta.includes('..')) throw new Fallo('No existe.', 404); const x = await fetch(MODELOS + ruta, { cf: { cacheEverything: true, cacheTtl: 2592000 }, signal: r.signal }); if (!x.ok) throw new Fallo('Ese idioma no responde ahora mismo.', 502);
+    const h = new Headers({ ...CAB, 'content-type': 'application/octet-stream', 'cache-control': 'public, max-age=31536000, immutable, no-transform' }), n = x.headers.get('content-length'); if (n) h.set('content-length', n); return new Response(x.body, { headers: h });
+  }
   if (que === 'web' && r.method === 'GET') {
     await frena(env.LIM_WEB, r); const d = permitida(u.searchParams.get('u') ?? '', u.host, local), x = await trae(d, 'text/html,application/xhtml+xml', 8e6, u.host, local); if (!/html|^$/i.test(x.tipo)) throw new Fallo(/pdf/i.test(x.tipo) ? 'Esa dirección ya es un PDF. Descárgalo y ábrelo en Plego.' : 'Esa dirección no lleva a una página web.', 415);
     const html = textoDe(x.bytes, x.tipo), t = /<title[^>]*>([\s\S]*?)<\/title>/i.exec(html)?.[1] ?? '', ent: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' }; return json({ html, url: x.url, titulo: t.replace(/&(?:#(\d+)|#x([\da-f]+)|(\w+));/gi, (m, a, b, c) => (a || b ? String.fromCodePoint(Math.min(0x10ffff, parseInt(a ?? b, a ? 10 : 16))) : ent[c] ?? m)).replace(/\s+/g, ' ').trim().slice(0, 200) });
