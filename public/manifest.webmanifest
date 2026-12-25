@@ -1,0 +1,27 @@
+{
+  "name": "Plego",
+  "short_name": "Plego",
+  "description": "Todas las herramientas PDF, sin subir tus archivos.",
+  "lang": "es",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0c2064",
+  "theme_color": "#0c2064",
+  "categories": ["productivity", "utilities", "business"],
+  "icons": [
+    { "src": "iconos/icono-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "iconos/icono-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "iconos/icono-mascara.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Escanear", "url": "./escanear-pdf", "icons": [{ "src": "iconos/icono-192.png", "sizes": "192x192" }] },
+    { "name": "Unir PDF", "url": "./unir-pdf", "icons": [{ "src": "iconos/icono-192.png", "sizes": "192x192" }] },
+    { "name": "Firmar PDF", "url": "./firmar-pdf", "icons": [{ "src": "iconos/icono-192.png", "sizes": "192x192" }] },
+    { "name": "Comprimir PDF", "url": "./comprimir-pdf", "icons": [{ "src": "iconos/icono-192.png", "sizes": "192x192" }] }
+  ],
+  "share_target": { "action": "./compartir", "method": "POST", "enctype": "multipart/form-data", "params": { "files": [{ "name": "archivos", "accept": ["application/pdf", "image/*", ".pdf", ".docx", ".doc", ".xlsx", ".xls", ".pptx", ".ppt"] }] } },
+  "file_handlers": [{ "action": "./", "accept": { "application/pdf": [".pdf"] } }],
+  "launch_handler": { "client_mode": "focus-existing" }
+}

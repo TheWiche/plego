@@ -99,7 +99,7 @@ export const extraer: Taller<OSel> = {
 };
 export const eliminar: Taller<OSel> = {
   ini: () => ({ sel: new Set(), sueltas: false }), Mesa: (p) => <Elegir {...p} quitar />, falta: ([d], op) => (!op.sel.size ? 'Toca las páginas que quieras quitar.' : op.sel.size >= d.paginas.value && 'Tiene que quedar al menos una página.'), etiqueta: (_, op) => (op.sel.size ? `Quitar ${plural(op.sel.size, 'página')}` : 'Eliminar'),
-  async hace([d], op, { avance }) { const f = new Set(elegidas(d, op)), ps = Array.from({ length: d.paginas.value }, (_, i) => i + 1).filter((p) => !f.has(p)), r = await motor(avance).partir(await bytes(d.datos), [ps]); return { archivos: [pdfDeBytes(`${base(d)}-sin-paginas.pdf`, r[0])], titulo: `Quedan ${plural(ps.length, 'página')}`, nota: `Se han quitado: ${escribirPaginas([...f])}.` }; },
+  async hace([d], op, { avance }) { const f = new Set(elegidas(d, op)), ps = Array.from({ length: d.paginas.value }, (_, i) => i + 1).filter((p) => !f.has(p)), r = await motor(avance).partir(await bytes(d.datos), [ps]); return { archivos: [pdfDeBytes(`${base(d)}-sin-paginas.pdf`, r[0])], titulo: `${ps.length === 1 ? 'Queda' : 'Quedan'} ${plural(ps.length, 'página')}`, nota: `Se han quitado: ${escribirPaginas([...f])}.` }; },
 };
 
 // ───────── Rotar

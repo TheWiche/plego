@@ -6,9 +6,10 @@ import { abrir, bytes, pedirClave, type Doc } from '../nucleo/documento';
 import { aMapa, deMapa, normaliza } from '../nucleo/fotos';
 import { motor } from '../motor/cliente';
 import { hayOffice, officeListo } from '../motor/office/office';
-import { extension } from '../herramientas/catalogo';
+import { porId, extension } from '../herramientas/catalogo';
 import { guardado } from '../nucleo/bandeja';
 import { Aviso, Cancelado, esMovil, plural, uid } from '../nucleo/util';
+import { ejemplo } from '../nucleo/ejemplo';
 import { direccion, pide, recurso, servidor } from '../nucleo/servidor';
 import type { Archivo } from '../nucleo/entrega';
 import { BotonArchivo, Soltar, criba, useVentana } from '../ui/Soltar';
@@ -115,7 +116,7 @@ function InicioWeb({ alSoltar, ocupado, ponDocs }: { alSoltar: (f: File[]) => vo
   const [t, pon] = useState(''), [va, ponVa] = useState(false), [mal, ponMal] = useState(''), corta = useRef<AbortController | null>(null); useVentana((f) => { const x = criba(f, ['html'], false); if (x.length) alSoltar(x); }, !ocupado); useEffect(() => () => corta.current?.abort(), []);
   const abre = async (e: Event) => { e.preventDefault(); if (va) { corta.current?.abort(); return; } const u = direccion(t); if (!u) return ponMal('Escribe una dirección completa, por ejemplo es.wikipedia.org/wiki/Papel'); ponMal(''); ponVa(true); corta.current = new AbortController(); try { ponDocs([await traeWeb(u, corta.current.signal)]); } catch (x) { if ((x as Error).name !== 'AbortError') ponMal(x instanceof Aviso ? x.message : 'No se ha podido abrir esa página.'); } finally { ponVa(false); } };
   return <div class="soltar sombra"><div class="hoja"><div class="soltar-cuerpo web-inicio"><form onSubmit={abre} noValidate><h2><label for="dir">Pega la dirección de la página</label></h2><div class="web-dir"><Icono n="mundo" t={22} /><input id="dir" type="url" inputMode="url" autoComplete="url" autoCapitalize="off" spellcheck={false} placeholder="es.wikipedia.org/wiki/Papel" value={t} aria-invalid={mal ? 'true' : undefined} aria-describedby={mal ? 'dir-m' : undefined} onInput={(e) => { pon(e.currentTarget.value); ponMal(''); }} /></div>{mal && <p class="error-campo" id="dir-m" role="alert">{mal}</p>}<button class="boton pri grande">{va ? <><Icono n="girad" clase="girando" />Abriendo la página. Cancelar</> : <>Abrir página<Icono n="sigue" /></>}</button></form>
-    <p class="o"><span>o</span></p><BotonArchivo acepta={['html']} alElegir={alSoltar} clase="boton"><Icono n="fichero" t={20} />{ocupado ? 'Abriendo…' : 'Elegir un archivo HTML'}</BotonArchivo><p class="ayuda">Para páginas con contraseña, guárdalas en tu navegador como «un solo archivo» (.mhtml) y suéltalas aquí.</p></div></div></div>;
+    <p class="o"><span>o</span></p><BotonArchivo acepta={['html']} alElegir={alSoltar} clase="boton"><Icono n="fichero" t={20} />{ocupado ? 'Abriendo…' : 'Elegir un archivo HTML'}</BotonArchivo><button type="button" class="boton plano chico" onClick={async () => alSoltar(await ejemplo(porId.get('html-a-pdf')!))}><Icono n="chispa" t={18} />Probar con un ejemplo</button><p class="ayuda">Para páginas con contraseña, guárdalas en tu navegador como «un solo archivo» (.mhtml) y suéltalas aquí.</p></div></div></div>;
 }
 const pdfWeb = async (d: Doc, op: OWeb, avance?: Contexto['avance'], senal?: AbortSignal): Promise<Blob> => {
   const [{ webAPdf }, { leeHtml }] = await Promise.all([import('../motor/imprenta/web'), import('../motor/imprenta/mhtml')]), url = origen.get(d.datos), { html, url: u2, cambia, suelta } = await leeHtml(d.datos), P = PAPELES[op.papel];
