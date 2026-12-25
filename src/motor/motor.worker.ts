@@ -8,7 +8,7 @@ import * as pag from './paginas';
 import * as comp from './comprimir';
 import { aPdfA, fijar, type NivelA } from './pdfa';
 import { ponerCapa, type Palabra } from './capa';
-import { estampar, dibujar, type Elemento } from './estampar';
+import { sobreponer, estampar, dibujar, type Elemento } from './estampar';
 import { guardarFormulario, leerCampos, type CampoNuevo } from './formularios';
 import { aJpeg, lienzo } from './imagenes';
 
@@ -105,6 +105,8 @@ const crear = (avance: Av) => ({
       return out;
     } finally { d.cerrar(); }
   },
+  sobreponer: (b: Uint8Array, capa: Uint8Array, pags: number[], quitar: { pag: number; cajas: Caja[] }[], idioma?: string) => sobreponer(b, capa, pags, quitar, idioma),
+  enfrenta: async (a: Uint8Array, b: Uint8Array) => (await import('./informe')).enfrenta(a, b),
   async informe(a: Uint8Array, b: Uint8Array, I: import('./informe').DatosInforme) { const plana = async (x: Uint8Array) => { const d = await DocPdfium.abrir(x); try { for (let i = 0; i < d.paginas; i++) d.aplanar(i); return d.guardar(); } finally { d.cerrar(); } }; return (await import('./informe')).informeCambios(await plana(a), await plana(b), I, avance); },
   /** Página a mapa de bits para OCR o comparación. */
   async mapa(b: Uint8Array, pagina: number, escala: number) { const d = await DocPdfium.abrir(b); try { return d.pintar(pagina - 1, escala, { maxPx: 24e6 }); } finally { d.cerrar(); } },

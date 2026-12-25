@@ -300,9 +300,9 @@ export const HERRAMIENTAS: Herramienta[] = [
     intro: 'Traduce el documento y vuelve a colocar cada texto en su sitio, con su tamaño y su color.',
     accion: 'Traducir', acepta: ['pdf'], varios: false,
     pasos: ['Suelta el PDF', 'Elige el idioma de destino', 'Descarga la traducción'],
-    consejos: ['Puedes pedir un PDF bilingüe con original y traducción enfrentados.', 'En el dispositivo se descarga un traductor de unos 20 a 40 MB por idioma.', 'Si es un escaneo, pásalo antes por OCR.'],
+    consejos: ['Puedes pedir un PDF bilingüe con original y traducción enfrentados.', 'Cada idioma ocupa unos 25 MB y se descarga una sola vez.', 'También traduce escaneos: reconoce el texto y lo sustituye.'],
     claves: 'traducir traduccion idioma ingles frances aleman portugues español translate', luego: ['resumir', 'pdf-a-word', 'comparar'],
-    red: 'Por defecto traduce en tu dispositivo: solo se descarga el modelo del idioma. Si eliges la nube, se envía el texto.',
+    red: 'La traducción se hace en tu dispositivo. Solo se descarga el modelo del idioma, que publica Mozilla.',
   },
   {
     id: 'comparar', slug: 'comparar-pdf', nombre: 'Comparar PDF', cat: 'entender', corto: 'Qué cambió entre dos versiones',

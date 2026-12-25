@@ -25,6 +25,10 @@ export async function estampar(b: Uint8Array, xs: Elemento[]): Promise<Uint8Arra
   if (zonas.size) { const p = await DocPdfium.abrir(b); try { for (const [i, c] of zonas) p.censurar(i - 1, c, false); b = p.guardar(); } finally { p.cerrar(); } }
   const d = await cargar(b); if (zonas.size) await comoEstaban(original, d); await dibujar(d, xs); return guardar(d);
 }
+/** Quita letras y pone encima, página a página, otro PDF con el texto nuevo. */
+export async function sobreponer(b: Uint8Array, capa: Uint8Array, pags: number[], quitar: { pag: number; cajas: Caja[] }[], idioma?: string): Promise<Uint8Array> {
+  const d = await cargar(await estampar(b, quitar.map((q) => ({ t: 'tapa', letras: true, pag: q.pag, cajas: q.cajas, x: 0, y: 0, w: 0, h: 0 }) as Elemento))), c = await cargar(capa), es = await d.embedPages(c.getPages()), ps = d.getPages(); pags.forEach((n, i) => enVisual(ps[n - 1], (v) => ps[n - 1].drawPage(es[i], { x: 0, y: 0, width: v.ancho, height: v.alto }))); if (idioma) d.setLanguage(idioma); return guardar(d);
+}
 /** PDFium borra también los píxeles de las imágenes; para tocar solo letras se cambian un momento por marcadores vacíos. */
 function apartaFotos(d: PDFDocument, pags: number[]): Uint8Array[] {
   const out: Uint8Array[] = [], vistos = new Set<string>(), mira = (res: PDFDict | undefined) => { const xo = dicDe(res?.lookup(N('XObject'))); if (xo) for (const [, v] of xo.entries()) { if (!(v instanceof PDFRef) || vistos.has(String(v))) continue; vistos.add(String(v)); const s = d.context.lookup(v); if (!(s instanceof PDFRawStream)) continue; const t = nombre(s.dict.lookup(N('Subtype')) as PDFObject); if (t === 'Form') mira(dicDe(s.dict.lookup(N('Resources')))); else if (t === 'Image') { d.context.assign(v, d.context.stream(new Uint8Array(), { Type: 'XObject', Subtype: 'Form', BBox: [0, 0, 1, 1], PlegoFoto: out.length, PlegoDic: s.dict } as any)); out.push(s.contents); } } };

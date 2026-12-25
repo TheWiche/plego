@@ -12,7 +12,7 @@ const marca = path.join(destino, '.version');
 const lock = await readFile(path.join(raiz, 'package-lock.json'), 'utf8').catch(() => '');
 const guion = await readFile(import.meta.filename, 'utf8');
 const { createHash } = await import('node:crypto');
-const huella = createHash('sha1').update(lock).update(guion).update(await readFile(path.join(raiz, 'scripts/office-obrero.js'))).update(await readFile(path.join(raiz, 'scripts/ocr-obrero.js'))).digest('hex');
+const huella = createHash('sha1').update(lock).update(guion).update(await readFile(path.join(raiz, 'scripts/office-obrero.js'))).update(await readFile(path.join(raiz, 'scripts/ocr-obrero.js'))).update(await readFile(path.join(raiz, 'scripts/traduce-obrero.js'))).digest('hex');
 if (existsSync(marca) && (await readFile(marca, 'utf8')) === huella) process.exit(0);
 
 await rm(destino, { recursive: true, force: true });
@@ -30,6 +30,9 @@ await copia('@neslinesli93/qpdf-wasm/dist/qpdf.wasm', 'qpdf.wasm');
 await mkdir(path.join(destino, 'ocr'), { recursive: true }); await writeFile(path.join(destino, 'ocr/obrero.js'), (await readFile(path.join(raiz, 'scripts/ocr-obrero.js'), 'utf8')) + '\n' + (await readFile(path.join(nm, 'tesseract.js/dist/worker.min.js'), 'utf8')));
 for (const v of ['lstm', 'simd-lstm', 'relaxedsimd-lstm']) await copia(`tesseract.js-core/tesseract-core-${v}.wasm.js`, `ocr/tesseract-core-${v}.wasm.js`);
 for (const l of ['spa', 'eng']) await copia(`@tesseract.js-data/${l}/4.0.0_best_int/${l}.traineddata.gz`, `ocr/lang/${l}.traineddata.gz`);
+
+// Traducción en el dispositivo (los modelos de cada idioma se descargan al usarlos)
+await mkdir(path.join(destino, 'traduce'), { recursive: true }); for (const [de, a] of [['js', 'bergamot.js'], ['wasm', 'bergamot.wasm']]) await copia(`@browsermt/bergamot-translator/worker/bergamot-translator-worker.${de}`, `traduce/${a}`); await cp(path.join(raiz, 'scripts/traduce-obrero.js'), path.join(destino, 'traduce/obrero.js'));
 
 // Tipografías con licencia abierta para componer PDF
 const fuentes = {
