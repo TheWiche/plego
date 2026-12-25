@@ -54,6 +54,9 @@ const crear = (avance: Av) => ({
   inclinar: (b: Uint8Array, g: { pag: number; grados: number }[]) => pag.inclinar(b, g),
   async capaOcr(b: Uint8Array, capas: { pag: number; palabras: Palabra[] }[]) { const d = await cargar(b), p = d.getPages(); for (const c of capas) ponerCapa(d, p[c.pag - 1], c.palabras); return guardar(d); },
   async letras(b: Uint8Array, pagina: number) { const d = await DocPdfium.abrir(b); try { return d.letras(pagina - 1); } finally { d.cerrar(); } },
+  async renglones(b: Uint8Array, pagina: number) { const d = await DocPdfium.abrir(b); try { return d.renglones(pagina - 1); } finally { d.cerrar(); } },
+  /** Letras de varias páginas de una vez: texto corrido y cuatro números (x0, y0, x1, y1) por letra. */
+  async textos(b: Uint8Array, desde: number, cuantas: number) { const d = await DocPdfium.abrir(b), out: { t: string; c: Float32Array }[] = []; try { for (let p = desde; p < Math.min(desde + cuantas, d.paginas + 1); p++) { avance((p - desde) / cuantas); let l: import('./pdfium').Letra[] = []; try { l = d.letras(p - 1); } catch { /* página ilegible */ } const c = new Float32Array(l.length * 4); l.forEach((x, i) => c.set([x.x0, x.y0, x.x1, x.y1], i * 4)); out.push({ t: l.map((x) => (x.c.length > 1 ? '\ufffd' : x.c)).join(''), c }); } return out; } finally { d.cerrar(); } },
   /** Número de caracteres por página: sirve para saber si es un escaneo. */
   async cuentaTexto(b: Uint8Array, max = 400) { const d = await DocPdfium.abrir(b); try { return Array.from({ length: Math.min(d.paginas, max) }, (_, i) => d.conPagina(i, (p) => { const t = d.m.FPDFText_LoadPage(p), n = d.m.FPDFText_CountChars(t); d.m.FPDFText_ClosePage(t); return n; })); } finally { d.cerrar(); } },
   /** Páginas con algo pintado pero sin texto legible: son las que necesitan OCR. */
@@ -74,8 +77,8 @@ const crear = (avance: Av) => ({
   },
   estampar: (b: Uint8Array, e: Elemento[]) => estampar(b, e),
   async censurar(b: Uint8Array, zonas: { pag: number; cajas: Caja[] }[], color: string | null, limpiarDatos: boolean) {
-    const d = await DocPdfium.abrir(b); try { for (const z of zonas) { avance(z.pag / d.paginas, `Página ${z.pag}`); if (!d.censurar(z.pag - 1, z.cajas, false)) throw new Error('No se ha podido borrar una zona'); } b = d.guardar(); } finally { d.cerrar(); }
-    const p = await cargar(b);
+    const original = b, d = await DocPdfium.abrir(b); try { for (const z of zonas) { avance(z.pag / d.paginas, `Página ${z.pag}`); if (!d.censurar(z.pag - 1, z.cajas, false)) throw new Error('No se ha podido borrar una zona'); } b = d.guardar(); } finally { d.cerrar(); }
+    const p = await cargar(b); await comp.comoEstaban(original, p);
     // Anotaciones que tocan una zona: fuera, con su contenido
     for (const z of zonas) { const g = p.getPage(z.pag - 1), an = g.node.Annots(), v = pag_visual(g); if (an) for (let i = an.size() - 1; i >= 0; i--) { const a = dicDe(an.lookup(i)); const r = a?.lookup(N('Rect')) as any; if (!r?.asRectangle) continue; const q = r.asRectangle(), c = v(q); if (z.cajas.some((k) => c.x < k.x + k.w && c.x + c.w > k.x && c.y < k.y + k.h && c.y + c.h > k.y)) an.remove(i); } }
     if (color) await dibujar(p, zonas.flatMap((z) => z.cajas.map((c) => ({ t: 'forma', forma: 'rect', pag: z.pag, ...c, relleno: color, borde: null, grosor: 0 }) as Elemento)));
@@ -83,6 +86,8 @@ const crear = (avance: Av) => ({
     // Pasar por qpdf elimina del archivo los objetos que ya nadie usa
     return qpdfUno(['e.pdf', '--object-streams=generate', '--remove-unreferenced-resources=yes'], { 'e.pdf': await guardar(p) });
   },
+  /** Para páginas que se resisten: se tapan los píxeles y la página queda como imagen. */
+  async censurarComoImagen(b: Uint8Array, zonas: { pag: number; cajas: Caja[] }[], color: string) { const p = await cargar(b); await dibujar(p, zonas.flatMap((z) => z.cajas.map((c) => ({ t: 'forma', forma: 'rect', pag: z.pag, ...c, relleno: color, borde: null, grosor: 0 }) as Elemento))); const t = await guardar(p), d = await cargar(t), f = await DocPdfium.abrir(t); try { for (const z of zonas) await fijar(d, d.getPage(z.pag - 1), f, z.pag - 1, 220); } finally { f.cerrar(); } return qpdfUno(['e.pdf', '--object-streams=generate', '--remove-unreferenced-resources=yes'], { 'e.pdf': await guardar(d) }); },
   leerCampos: (b: Uint8Array) => leerCampos(b),
   guardarFormulario: (b: Uint8Array, v: Record<string, string | boolean | string[]>, n: CampoNuevo[], o: { fijar: boolean; quitar?: string[] }) => guardarFormulario(b, v, n, o),
   // ── Seguridad

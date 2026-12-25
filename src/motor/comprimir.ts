@@ -94,6 +94,11 @@ export async function comprimir(b: Uint8Array, a: Ajuste, avance?: (f: number, t
   // Nunca devolver algo más pesado que el original
   return { bytes: out.length < b.length ? out : b, imagenes: imgs.length, cambiadas };
 }
+/** PDFium guarda sin comprimir las fotos que ha retocado: las que eran JPEG vuelven a serlo. */
+export async function comoEstaban(original: Uint8Array, d: PDFDocument) {
+  const xs = d.context.enumerateIndirectObjects().filter(([, o]) => o instanceof PDFRawStream && o.contents.length > 60000 && nombre(o.dict.lookup(N('Subtype')) as PDFObject) === 'Image' && filtros(o.dict)[0] === 'FlateDecode') as [PDFRef, PDFRawStream][]; if (!xs.length) return; const a = await cargar(original);
+  for (const [r, s] of xs) { const o = a.context.lookup(r); if (!(o instanceof PDFRawStream) || !/DCT|JPX/.test(filtros(o.dict).at(-1) ?? '') || num(o.dict.lookup(N('Width')) as PDFObject) !== num(s.dict.lookup(N('Width')) as PDFObject)) continue; try { const im = await leerImagen(s); if (!im) continue; const j = await aJpeg(im.c, 0.9), n = d.context.obj({ Type: 'XObject', Subtype: 'Image', Width: im.c.width, Height: im.c.height, ColorSpace: 'DeviceRGB', BitsPerComponent: 8, Filter: 'DCTDecode', Length: j.length }) as PDFDict; for (const k of ['SMask', 'Intent', 'Interpolate', 'OC']) { const v = s.dict.get(N(k)); if (v) n.set(N(k), v); } if (j.length < s.contents.length) d.context.assign(r, PDFRawStream.of(n, j)); } catch { /* se queda sin pérdida */ } }
+}
 import { PDFHexString } from '@cantoo/pdf-lib';
 const hexStr = (h: string) => PDFHexString.of(h);
 function grises(x: OffscreenCanvasRenderingContext2D, c: OffscreenCanvas) { const i = x.getImageData(0, 0, c.width, c.height), p = i.data; for (let k = 0; k < p.length; k += 4) p[k] = p[k + 1] = p[k + 2] = 0.299 * p[k] + 0.587 * p[k + 1] + 0.114 * p[k + 2]; x.putImageData(i, 0, 0); }

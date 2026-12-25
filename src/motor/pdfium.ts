@@ -71,6 +71,32 @@ export class DocPdfium {
       h.wasmExports.free(mem); m.FPDFPage_GenerateContent(p); return ok;
     });
   }
+  /** Quita solo las letras cuyo centro cae en cada cajita (varias de una vez). */
+  quitarLetras(i: number, cajas: Caja[]) {
+    return this.conPagina(i, (p) => {
+      const m = this.m, h = m.pdfium as any, mem = h.wasmExports.malloc(cajas.length * 32), q = new Float32Array(cajas.length * 8);
+      cajas.forEach((c, k) => { const [l, t, r, b] = this.rectPagina(p, c); q.set([l, t, r, t, l, b, r, b], k * 8); }); new Float32Array(h.HEAPU8.buffer, mem, q.length).set(q);
+      const ok = m.EPDFText_RedactInQuads(p, mem, cajas.length, true, false); h.wasmExports.free(mem); m.FPDFPage_GenerateContent(p); return ok;
+    });
+  }
+  /** Renglones con su letra, tamaño, color y línea de base: lo que hace falta para reescribirlos. */
+  renglones(i: number): Renglon[] {
+    return this.conPagina(i, (p) => {
+      const m = this.m, h = m.pdfium as any, t = m.FPDFText_LoadPage(p), n = m.FPDFText_CountChars(t), alto = m.FPDF_GetPageHeightF(p), ancho = m.FPDF_GetPageWidthF(p), mem = h.wasmExports.malloc(400), dev = h.wasmExports.malloc(8), out: Renglon[] = [];
+      const f64 = (k: number) => new Float64Array(h.HEAPU8.buffer, mem, k), f32 = (k: number) => new Float32Array(h.HEAPU8.buffer, mem, k), u32 = (k: number) => new Uint32Array(h.HEAPU8.buffer, mem, k); let r: (Renglon & { bs: number[] }) | null = null, hueco = false; const cierra = () => { if (r && r.t.trim()) { const z = r.t.length - r.t.trimEnd().length; r.t = r.t.trimEnd(); r.bs.length -= z * 4; r.c = Float32Array.from(r.bs); delete (r as any).bs; out.push(r); } r = null; hueco = false; };
+      for (let k = 0; k < n; k++) {
+        const u = m.FPDFText_GetUnicode(t, k); if (u === 13 || u === 10 || !u) { cierra(); continue; } if (u === 0xfffe || u === 2) continue; if (u === 32 || u === 0xa0 || u === 9) { hueco = true; continue; }
+        if (!m.FPDFText_GetCharBox(t, k, mem, mem + 8, mem + 16, mem + 24)) continue; const [l, d, b, a] = f64(4), a1 = this.aVista(p, l, a, ancho, alto, dev), a2 = this.aVista(p, d, b, ancho, alto, dev); if (!m.FPDFText_GetCharOrigin(t, k, mem, mem + 8)) continue; const [ox, oy] = f64(2), o1 = this.aVista(p, ox, oy, ancho, alto, dev);
+        m.FPDFText_GetMatrix(t, k, mem); const M = [...f32(6)], cu = m.FPDFText_GetFontSize(t, k), v1 = this.aVista(p, ox + M[0] * 100, oy + M[1] * 100, ancho, alto, dev), giro = Math.round((Math.atan2(v1[1] - o1[1], v1[0] - o1[0]) * 180) / Math.PI), tam = Math.round(cu * Math.hypot(M[2], M[3]) * 20) / 20 || cu;
+        m.FPDFText_GetFillColor(t, k, mem, mem + 4, mem + 8, mem + 12); const [R, G, B] = u32(3), color = '#' + [R, G, B].map((x) => (x & 255).toString(16).padStart(2, '0')).join(''), ln = m.FPDFText_GetFontInfo(t, k, mem + 16, 380, mem), marcas = u32(1)[0], f = ln > 1 ? new TextDecoder().decode(h.HEAPU8.slice(mem + 16, mem + 16 + Math.min(379, ln - 1))) : '', ob = m.FPDFText_GetTextObject(t, k), oculto = !!ob && m.FPDFTextObj_GetTextRenderMode(ob) === 3, grueso = m.FPDFText_GetFontWeight(t, k);
+        const x0 = Math.min(a1[0], a2[0]), y0 = Math.min(a1[1], a2[1]), x1 = Math.max(a1[0], a2[0]), y1 = Math.max(a1[1], a2[1]), c = String.fromCodePoint(u);
+        const q: any = r; if (q && (q.f !== f || Math.abs(q.tam - tam) > 0.3 || q.color !== color || q.giro !== giro || q.oculto !== oculto || (giro === 0 && (Math.abs(q.base - o1[1]) > tam * 0.12 || x0 - (q.x + q.w) > tam * 1.3 || x0 < q.x + q.w - tam * 0.8)))) cierra();
+        if (!r) r = { t: '', x: x0, y: y0, w: 0, h: 0, base: o1[1], x0: o1[0], tam, f, giro, color, oculto, grueso, cursiva: !!(marcas & 64), serif: !!(marcas & 2), mono: !!(marcas & 1), c: new Float32Array(), bs: [] };
+        const s = r as Renglon & { bs: number[] }; if (s.t && (hueco || (giro === 0 && x0 - (s.x + s.w) > tam * 0.2))) { s.t += ' '; s.bs.push(0, 0, 0, 0); } hueco = false; s.t += c; for (let z = 0; z < c.length; z++) s.bs.push(x0, y0, x1, y1); const X = Math.max(s.x + s.w, x1), Y = Math.max(s.y + s.h, y1); s.x = Math.min(s.x, x0); s.y = Math.min(s.y, y0); s.w = X - s.x; s.h = Y - s.y;
+      }
+      cierra(); h.wasmExports.free(mem); h.wasmExports.free(dev); m.FPDFText_ClosePage(t); return out;
+    });
+  }
   aplanar(i: number) { return this.conPagina(i, (p) => this.m.FPDFPage_Flatten(p, 0)); }
   guardar(): Uint8Array {
     const m = this.m, h = m.pdfium as any, w = m.PDFiumExt_OpenFileWriter();
@@ -81,5 +107,7 @@ export class DocPdfium {
     return out;
   }
 }
+/** Renglón de un mismo estilo. `c`: caja (x0, y0, x1, y1) de cada letra. */
+export interface Renglon extends Caja { t: string; base: number; /** origen de la primera letra */ x0: number; tam: number; f: string; giro: number; color: string; oculto: boolean; grueso: number; cursiva: boolean; serif: boolean; mono: boolean; c: Float32Array }
 export interface Letra { c: string; x0: number; y0: number; x1: number; y1: number }
 export interface Caja { x: number; y: number; w: number; h: number }

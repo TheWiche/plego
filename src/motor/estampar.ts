@@ -1,27 +1,36 @@
 // Dibuja sobre las páginas lo que la persona ha colocado en el editor.
-import { BlendMode, LineCapStyle, PDFDocument, degrees, rgb, type PDFImage } from '@cantoo/pdf-lib';
-import { cargar, enVisual, fuente, guardar, legible, type Familia } from './base';
+import { BlendMode, LineCapStyle, PDFDocument, PDFRawStream, PDFRef, degrees, rgb, type PDFDict, type PDFImage, type PDFObject } from '@cantoo/pdf-lib';
+import { N, cargar, dicDe, enVisual, fuente, guardar, legible, nombre, num, type Familia } from './base';
 import { hexRgb } from '../nucleo/util';
 import { DocPdfium, type Caja } from './pdfium';
+import { comoEstaban } from './comprimir';
 
 interface Comun { pag: number; x: number; y: number; w: number; h: number; giro?: number; opacidad?: number }
 export type Elemento =
-  | (Comun & { t: 'texto'; lineas: string[]; familia: Familia; tam: number; color: string; negrita?: boolean; cursiva?: boolean; subrayado?: boolean; alinea?: 'izq' | 'centro' | 'der'; interlinea?: number; fondo?: string | null; relleno?: number })
+  | (Comun & { t: 'texto'; lineas: string[]; familia: Familia; tam: number; color: string; negrita?: boolean; cursiva?: boolean; subrayado?: boolean; alinea?: 'izq' | 'centro' | 'der'; interlinea?: number; fondo?: string | null; relleno?: number; /** anchura que debe ocupar cada renglón, repartiendo los espacios */ anchos?: (number | undefined)[] })
   | (Comun & { t: 'imagen'; datos: Uint8Array })
   | (Comun & { t: 'forma'; forma: 'rect' | 'elipse' | 'linea' | 'flecha' | 'visto' | 'cruz'; borde?: string | null; relleno?: string | null; grosor: number; /** línea: de esquina a esquina invertida */ inv?: boolean; inicio?: boolean })
   | (Comun & { t: 'trazo'; puntos: number[][]; color: string; grosor: number; resalta?: boolean })
   | (Comun & { t: 'resalte'; cajas: Caja[]; color: string; modo: 'fondo' | 'subrayado' | 'tachado' })
-  | (Comun & { t: 'tapa'; cajas: Caja[] });
+  | (Comun & { t: 'tapa'; cajas: Caja[]; /** quita letras sueltas sin tocar las imágenes de detrás */ letras?: boolean });
 
 const color = (h: string) => { const [r, g, b] = hexRgb(h); return rgb(r / 255, g / 255, b / 255); };
 export const esJpg = (b: Uint8Array) => b[0] === 0xff && b[1] === 0xd8;
 
 export async function estampar(b: Uint8Array, xs: Elemento[]): Promise<Uint8Array> {
-  // El texto que se reescribe se elimina antes del contenido, para que no quede debajo
-  const tapas = xs.filter((x) => x.t === 'tapa');
-  if (tapas.length) { const p = await DocPdfium.abrir(b); try { const por = new Map<number, Caja[]>(); for (const t of tapas) por.set(t.pag, [...(por.get(t.pag) ?? []), ...t.cajas]); for (const [i, c] of por) p.censurar(i - 1, c, false); b = p.guardar(); } finally { p.cerrar(); } }
-  const d = await cargar(b); await dibujar(d, xs); return guardar(d);
+  const original = b;
+  // Lo que se reescribe o se quita se elimina antes del contenido, para que no quede debajo
+  const tapas = xs.filter((x) => x.t === 'tapa'), por = (l: boolean) => { const m = new Map<number, Caja[]>(); for (const t of tapas) if (!!t.letras === l) m.set(t.pag, [...(m.get(t.pag) ?? []), ...t.cajas]); return m; }, zonas = por(false), letras = por(true);
+  if (letras.size) { const d = await cargar(b), fotos = apartaFotos(d, [...letras.keys()]); if (fotos.length) b = await guardar(d); const p = await DocPdfium.abrir(b); try { for (const [i, c] of letras) p.quitarLetras(i - 1, c); b = p.guardar(); } finally { p.cerrar(); } if (fotos.length) { const r = await cargar(b); devuelveFotos(r, fotos); b = await guardar(r); } }
+  if (zonas.size) { const p = await DocPdfium.abrir(b); try { for (const [i, c] of zonas) p.censurar(i - 1, c, false); b = p.guardar(); } finally { p.cerrar(); } }
+  const d = await cargar(b); if (zonas.size) await comoEstaban(original, d); await dibujar(d, xs); return guardar(d);
 }
+/** PDFium borra también los píxeles de las imágenes; para tocar solo letras se cambian un momento por marcadores vacíos. */
+function apartaFotos(d: PDFDocument, pags: number[]): Uint8Array[] {
+  const out: Uint8Array[] = [], vistos = new Set<string>(), mira = (res: PDFDict | undefined) => { const xo = dicDe(res?.lookup(N('XObject'))); if (xo) for (const [, v] of xo.entries()) { if (!(v instanceof PDFRef) || vistos.has(String(v))) continue; vistos.add(String(v)); const s = d.context.lookup(v); if (!(s instanceof PDFRawStream)) continue; const t = nombre(s.dict.lookup(N('Subtype')) as PDFObject); if (t === 'Form') mira(dicDe(s.dict.lookup(N('Resources')))); else if (t === 'Image') { d.context.assign(v, d.context.stream(new Uint8Array(), { Type: 'XObject', Subtype: 'Form', BBox: [0, 0, 1, 1], PlegoFoto: out.length, PlegoDic: s.dict } as any)); out.push(s.contents); } } };
+  const ps = d.getPages(); for (const p of pags) mira(ps[p - 1]?.node.Resources()); return out;
+}
+function devuelveFotos(d: PDFDocument, fotos: Uint8Array[]) { for (const [r, o] of d.context.enumerateIndirectObjects()) { const q = dicDe(o), k = q?.lookup(N('PlegoFoto')); if (k === undefined) continue; const dic = q!.lookup(N('PlegoDic')) as PDFDict; d.context.assign(r, PDFRawStream.of(dic, fotos[num(k as PDFObject)])); } }
 export async function dibujar(d: PDFDocument, xs: Elemento[]) {
   const ps = d.getPages(), imgs = new Map<Uint8Array, PDFImage>();
   for (const e of xs) {
@@ -37,9 +46,9 @@ export async function dibujar(d: PDFDocument, xs: Elemento[]) {
         const lh = e.tam * (e.interlinea ?? 1.2), pad = e.relleno ?? 0;
         if (e.fondo) { const [x, y] = q(e.x, e.y + e.h); p.drawRectangle({ x, y, width: e.w, height: e.h, color: color(e.fondo), opacity: op, rotate: rot }); }
         e.lineas.forEach((l, i) => {
-          const t = legible(f!, l); if (!t) return; const w = f!.widthOfTextAtSize(t, e.tam), x0 = e.x + pad + (e.alinea === 'centro' ? (e.w - 2 * pad - w) / 2 : e.alinea === 'der' ? e.w - 2 * pad - w : 0);
+          const t = legible(f!, l); if (!t) return; const w0 = f!.widthOfTextAtSize(t, e.tam), ps = t.split(' '), W = e.anchos?.[i], extra = W && ps.length > 1 ? (W - w0) / (ps.length - 1) : 0, w = w0 + extra * (ps.length - 1), x0 = e.x + pad + (e.alinea === 'centro' ? (e.w - 2 * pad - w) / 2 : e.alinea === 'der' ? e.w - 2 * pad - w : 0);
           const y0 = e.y + pad + i * lh + lh / 2 + e.tam * 0.34, [x, y] = q(x0, y0);
-          p.drawText(t, { x, y, size: e.tam, font: f!, color: color(e.color), opacity: op, rotate: rot });
+          if (extra) { let ax = x0; const esp = f!.widthOfTextAtSize(' ', e.tam) + extra; for (const k of ps) { if (k) { const [X, Y] = q(ax, y0); p.drawText(k, { x: X, y: Y, size: e.tam, font: f!, color: color(e.color), opacity: op, rotate: rot }); } ax += f!.widthOfTextAtSize(k, e.tam) + esp; } } else p.drawText(t, { x, y, size: e.tam, font: f!, color: color(e.color), opacity: op, rotate: rot });
           if (e.subrayado) { const [x1, y1] = q(x0, y0 + e.tam * 0.13), [x2, y2] = q(x0 + w, y0 + e.tam * 0.13); p.drawLine({ start: { x: x1, y: y1 }, end: { x: x2, y: y2 }, thickness: Math.max(0.5, e.tam * 0.06), color: color(e.color), opacity: op }); }
         });
       } else if (e.t === 'imagen') { const [x, y] = q(e.x, e.y + e.h); p.drawImage(im!, { x, y, width: e.w, height: e.h, rotate: rot, opacity: op }); }
