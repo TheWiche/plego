@@ -2,8 +2,9 @@
 import { Sala, Sobre } from './objetos';
 import { Fallo, permitida, reescribeCss, textoDe, trae } from './web';
 import { enSuIdioma, idiomaDe } from './idioma';
-export { Sala, Sobre };
-export interface Env { ASSETS: Fetcher; SALAS: DurableObjectNamespace<Sala>; SOBRES: DurableObjectNamespace<Sobre>; LIM_WEB?: RateLimit; LIM_REC?: RateLimit; LIM_SOBRE?: RateLimit; /** Workers AI, si se quiere el resumen redactado en la nube */ IA?: Ai; /** solo para pruebas */ PERMITE_LOCAL?: string }
+import { Panel, admin, ajustes, cuenta, publicos } from './panel';
+export { Panel, Sala, Sobre };
+export interface Env { ASSETS: Fetcher; SALAS: DurableObjectNamespace<Sala>; SOBRES: DurableObjectNamespace<Sobre>; PANEL: DurableObjectNamespace<Panel>; /** huella del código que activa el panel */ ADMIN_ALTA?: string; LIM_ADMIN?: RateLimit; LIM_CUENTA?: RateLimit; LIM_WEB?: RateLimit; LIM_REC?: RateLimit; LIM_SOBRE?: RateLimit; /** Workers AI, si se quiere el resumen redactado en la nube */ IA?: Ai; /** solo para pruebas */ PERMITE_LOCAL?: string }
 const CAB = { 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'cross-origin-resource-policy': 'same-origin' }, json = (x: unknown, status = 200) => Response.json(x, { status, headers: CAB }), ID = /^[A-Za-z0-9_-]{20,40}$/;
 /** Solo las páginas de Plego pueden usarlo: así no sirve de atajo para nadie más. */
 function deCasa(r: Request, u: URL) { const s = r.headers.get('sec-fetch-site'); if (s) return s === 'same-origin'; const o = r.headers.get('origin') ?? r.headers.get('referer'); try { return !!o && new URL(o).host === u.host; } catch { return false; } }
@@ -23,6 +24,9 @@ async function api(r: Request, env: Env, u: URL): Promise<Response> {
   const [, , que, id, sub] = u.pathname.split('/'), local = env.PERMITE_LOCAL === '1';
   if (que === 'estado') return json({ web: 'simple', salas: true, ia: !!env.IA });
   if (!deCasa(r, u)) return json({ error: 'No permitido.' }, 403);
+  if (que === 'ajustes' && r.method === 'GET') return publicos(env);
+  if (que === 'cuenta' && r.method === 'POST') { await frena(env.LIM_CUENTA, r); return cuenta(r, env); }
+  if (que === 'admin') return admin(r, env, u, () => frena(env.LIM_ADMIN, r));
   if (que === 'modelos' && r.method === 'GET') { await frena(env.LIM_REC, r); return Response.json(await listaModelos(), { headers: { ...CAB, 'cache-control': 'public, max-age=86400' } }); }
   if (que === 'modelo' && r.method === 'GET') {
     await frena(env.LIM_REC, r); const ruta = u.pathname.slice('/api/modelo/'.length); if (!PIEZA.test(ruta) || ruta.includes('..')) throw new Fallo('No existe.', 404); const x = await fetch(MODELOS + ruta, { cf: { cacheEverything: true, cacheTtl: 2592000 }, signal: r.signal }); if (!x.ok) throw new Fallo('Ese idioma no responde ahora mismo.', 502);
@@ -55,7 +59,9 @@ async function pagina(r: Request, env: Env, u: URL): Promise<Response> {
   const x = await env.ASSETS.fetch(r), casa = (/^(localhost|127\.)/.test(u.hostname) ? u.protocol : 'https:') + '//' + u.host, t = x.headers.get('content-type') ?? ''; if (!x.body) return x;
   if (/\/(sitemap\.xml|robots\.txt)$/.test(u.pathname) && x.ok) return new Response((await x.text()).replace(/(<loc>|Sitemap: |href=")\//g, `$1${casa}/`), { headers: { ...CAB, 'content-type': t } });
   if (!/html/.test(t)) return x; const pon = (a: string) => ({ element(e: Element) { const v = e.getAttribute(a); if (v?.startsWith('/')) e.setAttribute(a, casa + v); } });
-  return new HTMLRewriter().on('meta[property="og:url"], meta[property="og:image"]', pon('content')).on('link[rel="canonical"], link[rel="alternate"]', pon('href')).on('script[type="application/ld+json"]', datosDe(casa)).transform(x);
+  // Google y Bing buscan su código en la portada para dar la web por nuestra
+  const v = /^\/([a-z]{2}\/?)?$/.test(u.pathname) ? (await ajustes(env)).verifica : null, metas = v ? (v.google ? `<meta name="google-site-verification" content="${v.google}">` : '') + (v.bing ? `<meta name="msvalidate.01" content="${v.bing}">` : '') : '';
+  return new HTMLRewriter().on('head', { element(e) { if (metas) e.append(metas, { html: true }); } }).on('meta[property="og:url"], meta[property="og:image"]', pon('content')).on('link[rel="canonical"], link[rel="alternate"]', pon('href')).on('script[type="application/ld+json"]', datosDe(casa)).transform(x);
 }
 export default {
   async fetch(r, env) { const u = new URL(r.url), [l, ruta] = idiomaDe(u.pathname); if (!ruta.startsWith('/api/')) return pagina(r, env, u); if (l !== 'es') u.pathname = ruta; try { return await enSuIdioma(await api(l === 'es' ? r : new Request(u, r), env, u), l); } catch (e) { const f = e instanceof Fallo ? json({ error: e.message }, e.codigo) : json({ error: 'El servidor no ha podido hacerlo. Prueba otra vez.' }, 500); if (!(e instanceof Fallo)) console.error(e instanceof Error ? e.message : 'fallo'); return enSuIdioma(f, l); } },

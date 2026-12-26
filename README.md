@@ -96,7 +96,15 @@ node tests/crear.mjs --url http://localhost:8787    # Plego Crear
 
 Usan Playwright con Chromium, que hay que tener instalado aparte.
 
-`node tests/idioma.mjs en run` (o `crear`, o `central`) pasa las mismas pruebas en inglés.
+`node tests/idioma.mjs en run` (o `crear`, o `central`) pasa las mismas pruebas en inglés. `tests/panel.mjs` prueba el panel y la donación; al principio explica cómo arrancarlo.
+
+## Panel de administración
+
+`/admin` enseña qué se usa y deja cambiar, sin tocar el código, el botón de donación, un aviso para toda la web, las herramientas en pausa y los códigos de Google y Bing.
+
+- **Activarlo**: se inventa un código largo con letras y números, se pone su huella en `ADMIN_ALTA` (`printf CODIGO | sha256sum`, en mayúsculas y sin guiones) y se escribe en `/admin`. Sirve una vez. Para recuperar el acceso se cambia la huella por la de un código nuevo.
+- **Contraseña**: el navegador la tritura (PBKDF2, 600.000 vueltas) y el servidor solo guarda una huella del resultado.
+- **Recuento** (`src/nucleo/cuenta.ts`, `worker/panel.ts`): sumas por día, sin cookies, direcciones de red ni nombres de archivo. No cuenta a quien lo apaga en «Qué pasa con tus archivos» ni a quien navega con «No rastrear» o GPC.
 
 ## Publicar
 

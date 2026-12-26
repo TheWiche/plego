@@ -259,7 +259,21 @@
  "Las fotos viajan cifradas entre tus dos dispositivos. La clave va en el código QR y el servidor no la conoce.": "The photos travel encrypted between your two devices. The key is in the QR code and the server doesn't know it.",
  "El documento se cifra antes de salir y se guarda hasta que se firma, o 14 días como mucho. Solo lo abre quien tenga el enlace.": "The document is encrypted before it leaves and is stored until it's signed, or 14 days at most. Only whoever has the link can open it.",
  "Lo que se guarda en este dispositivo": "What's saved on this device",
- "Tus preferencias, los diseños de Plego Crear con sus fotos, los flujos, las firmas que decidas guardar y los motores descargados. No hay cookies, ni cuentas, ni anuncios, ni programas que midan lo que haces.": "Your preferences, your Plego Create designs with their photos, the flows, the signatures you choose to save and the downloaded engines. There are no cookies, no accounts, no ads, and nothing that measures what you do.",
  "Borrar todo lo guardado": "Delete everything saved",
- "Volver a las herramientas": "Back to the tools"
+ "Volver a las herramientas": "Back to the tools",
+ "Tus preferencias, los diseños de Plego Crear con sus fotos, los flujos, las firmas que decidas guardar y los motores descargados. No hay cookies, ni cuentas, ni anuncios.": "Your preferences, your Plego Create designs with their photos, the flows, the signatures you choose to save and the downloaded engines. There are no cookies, no accounts and no ads.",
+ "Lo que contamos": "What we count",
+ "Para saber qué arreglar y qué mejorar, el servidor de Plego suma usos: qué página se abre, qué herramienta se usa y si ha salido bien, si se descarga, el tipo de dispositivo, el país y la web desde la que llegas. Son sumas por día, sin cookies, sin tu dirección de red y sin nada que diga quién eres. Nunca incluyen el nombre ni el contenido de tus archivos.": "To know what to fix and what to improve, Plego's server adds up uses: which page is opened, which tool is used and whether it worked, whether the result is downloaded, the type of device, the country and the website you come from. They are daily totals, with no cookies, no network address and nothing that says who you are. They never include the name or the contents of your files.",
+ "Tu navegador pide que no te sigan, así que no contamos nada tuyo.": "Your browser asks not to be tracked, so we don't count anything of yours.",
+ "Contar mis usos": "Count my uses",
+ "Si lo apagas, este dispositivo no suma nada.": "If you turn it off, this device adds nothing.",
+ "Descargado. ¿Te ha servido?": "Downloaded. Was it useful?",
+ "Echa una mano a Plego": "Lend Plego a hand",
+ "Plego es gratis. Si quieres, puedes ayudar a que siga creciendo.": "Plego is free. If you like, you can help it keep growing.",
+ "Donar con {0}": "Donate with {0}",
+ "Ahora no": "Not now",
+ "Apoyar a Plego": "Support Plego",
+ "Aviso": "Notice",
+ "Saber más": "Learn more",
+ "La estamos arreglando y vuelve pronto. Mientras, quizá te sirva una de estas.": "We're fixing it and it will be back soon. Meanwhile, one of these might help."
 }

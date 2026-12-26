@@ -10,10 +10,12 @@ export const MIME: Record<string, string> = {
 export const archivo = (nombre: string, bytes: BlobPart | Uint8Array): Archivo =>
   ({ nombre, datos: new Blob([bytes as BlobPart], { type: MIME[nombre.split('.').pop()!.toLowerCase()] ?? 'application/octet-stream' }) });
 
+/** Avisa a la página de que alguien se ha llevado un archivo. */
+export const BAJADO = 'plego-bajado';
 export function descargar({ nombre, datos }: Archivo) {
   const u = URL.createObjectURL(datos);
   const a = Object.assign(document.createElement('a'), { href: u, download: nombre });
-  document.body.append(a); a.click(); a.remove();
+  document.body.append(a); a.click(); a.remove(); dispatchEvent(new Event(BAJADO));
   setTimeout(() => URL.revokeObjectURL(u), 60_000);
 }
 /** Evita nombres repetidos dentro de un ZIP. */
@@ -33,6 +35,6 @@ export const puedeCompartir = (xs: Archivo[]) => {
   try { return !!navigator.canShare?.({ files: xs.map((x) => new File([x.datos], x.nombre, { type: x.datos.type.split(';')[0] })) }); } catch { return false; }
 };
 export async function compartir(xs: Archivo[]) {
-  try { await navigator.share({ files: xs.map((x) => new File([x.datos], x.nombre, { type: x.datos.type.split(';')[0] })) }); return true; }
+  try { await navigator.share({ files: xs.map((x) => new File([x.datos], x.nombre, { type: x.datos.type.split(';')[0] })) }); dispatchEvent(new Event(BAJADO)); return true; }
   catch (e) { return (e as Error).name === 'AbortError'; }
 }
