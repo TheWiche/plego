@@ -9,7 +9,6 @@ import { hayOffice, officeListo } from '../motor/office/office';
 import { porId, extension } from '../herramientas/catalogo';
 import { guardado } from '../nucleo/bandeja';
 import { Aviso, Cancelado, esMovil, plural, uid } from '../nucleo/util';
-import { ejemplo } from '../nucleo/ejemplo';
 import { direccion, pide, recurso, servidor } from '../nucleo/servidor';
 import type { Archivo } from '../nucleo/entrega';
 import { BotonArchivo, Soltar, criba, useVentana } from '../ui/Soltar';

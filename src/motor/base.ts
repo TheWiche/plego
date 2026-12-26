@@ -1,8 +1,10 @@
 // Utilidades comunes sobre pdf-lib
-import { PDFArray, PDFDict, PDFDocument, PDFName, PDFNumber, PDFRawStream, PDFRef, PDFStream, PDFObject, PDFPage, concatTransformationMatrix, popGraphicsState, pushGraphicsState, rgb, type PDFFont } from '@cantoo/pdf-lib';
+import { PDFArray, PDFDict, PDFDocument, PDFName, PDFNumber, PDFRawStream, PDFRef, PDFStream, PDFObject, PDFPage, PDFPageLeaf, concatTransformationMatrix, popGraphicsState, pushGraphicsState, rgb, type PDFFont } from '@cantoo/pdf-lib';
 import fontkit from '@cantoo/fontkit';
 
 export const N = PDFName.of;
+// pdf-lib apunta la letra otra vez en cada página; si todas comparten recursos, el PDF engorda con el cuadrado de las páginas. Aquí se reutiliza la que ya está.
+{ const L = PDFPageLeaf.prototype as any; for (const [f, k] of [['newFontDictionary', 'Font'], ['newXObject', 'XObject'], ['newExtGState', 'ExtGState']] as const) { const antes = L[f]; L[f] = function (this: any, t: string, r: PDFObject) { const d: PDFDict = this.normalizedEntries()[k], v = r instanceof PDFRef ? null : String(r); for (const [n, x] of d.entries()) if (x === r || (v && !(x instanceof PDFRef) && String(x) === v)) return n; return antes.call(this, t, r); }; } }
 export const cargar = (b: Uint8Array) => PDFDocument.load(b, { updateMetadata: false, ignoreEncryption: true, throwOnInvalidObject: false, parseSpeed: Infinity } as any);
 export const guardar = (d: PDFDocument, objetos = true) => d.save({ useObjectStreams: objetos, addDefaultPage: false, updateFieldAppearances: false, objectsPerTick: Infinity });
 

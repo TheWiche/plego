@@ -36,7 +36,7 @@ function Lamina({ pdf, n, w, h, esc, raiz, capa, bajo, clase }: { pdf: Fuente; n
 }
 export function Visor({ doc, capa, bajo, columnas = 1, maximo = 840, mando, alPagina, dibuja, sinCampos, clase = '', alPulsarFondo, paginas, sinMando, alZoom, hoja, fuente }: P) {
   const s = useRef<HTMLDivElement>(null), [pdf, ponPdf] = useState<Fuente | null>(null), [ms, ponMs] = useState<{ w: number; h: number }[]>([]), [libre, ponLibre] = useState(0), [altura, ponAlt] = useState(0), [zoom, ponZ] = useState(1), [pag, ponPag] = useState(paginas?.[0] ?? 1), ancla = useRef<{ el: Element; fx: number; fy: number; cx: number; cy: number } | null>(null), z = useRef(zoom); z.current = zoom;
-  const total = doc.tipo === 'imagen' ? 1 : doc.paginas.value, lista = paginas ?? Array.from({ length: total }, (_, i) => i + 1);
+  const total = doc.tipo === 'imagen' ? 1 : doc.paginas.value, lista = (paginas ?? Array.from({ length: total }, (_, i) => i + 1)).filter((n) => !pdf || n <= ms.length); // al cambiar de documento, las medidas llegan un momento después
   useEffect(() => {
     let vivo = true; (async () => { if (fuente === null) return; const p = fuente ?? (await fuenteDe(doc, sinCampos)); const v = await p.medida(1); if (!vivo) return; const l = Array.from({ length: p.n }, () => ({ ...v })); ponMs(l); ponPdf(p); for (let i = 2; i <= p.n; i++) { const q = await p.medida(i); if (!vivo) return; l[i - 1] = q; if (i % 60 === 0) ponMs([...l]); } if (p.n > 1) ponMs([...l]); })().catch(() => {}); return () => { vivo = false; };
   }, [doc.datos, fuente]);

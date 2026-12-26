@@ -17,7 +17,7 @@ import { Icono } from '../ui/Icono';
 import { Escena } from '../escenas/Escena';
 import { TALLERES } from '../taller';
 import type { Salida, Taller } from '../taller/tipos';
-import { ejemplo } from '../nucleo/ejemplo';
+import { conEjemplo } from '../nucleo/ejemplo';
 import '../estilos/herramienta.css';
 import '../estilos/visor.css';
 
@@ -55,7 +55,7 @@ export default function Herramienta({ h }: { h: H }) {
 function Entrada({ h, t, entra, abriendo, ponDocs }: { h: H; t: Taller | null; entra: (f: File[]) => void; abriendo: boolean; ponDocs: (d: Doc[]) => void }) {
   const c = CATEGORIAS[h.cat], Inicio = t?.Inicio, relacionadas = useMemo(() => h.luego.map((i) => porId.get(i)!), [h]);
   return <main id="principal" class={`entrada c-${c.color}`}><section class="entrada-cab"><div class="ancho"><div class="entrada-texto"><p class="entrada-cat"><a href={enlace(PRODUCTOS[productoDe(h)].ruta + '#' + h.cat)}>{c.nombre}</a></p><h1>{h.nombre}</h1><p class="entrada-intro">{h.intro}</p><Escena id={h.id} alto={150} izq viva /></div>
-    <div class="entrada-hoja">{!t && PROPIO.has(h.id) ? <div class="soltar sombra"><div class="hoja" /></div> : Inicio ? <Inicio alSoltar={entra} ocupado={abriendo} ponDocs={ponDocs} /> : <Soltar acepta={h.acepta} varios={h.varios} alSoltar={entra} ocupado={abriendo} ejemplo={async () => entra(await ejemplo(h))} />}</div></div></section>
+    <div class="entrada-hoja">{!t && PROPIO.has(h.id) ? <div class="soltar sombra"><div class="hoja" /></div> : Inicio ? <Inicio alSoltar={entra} ocupado={abriendo} ponDocs={ponDocs} /> : <Soltar acepta={h.acepta} varios={h.varios} alSoltar={entra} ocupado={abriendo} ejemplo={() => conEjemplo(h, entra)} />}</div></div></section>
     <section class="ancho triptico-s" aria-label="Cómo funciona"><ol class="triptico">{h.pasos.map((p, i) => <li key={i}><span>{i + 1}</span><p>{p}</p></li>)}</ol></section>
     <section class="ancho entrada-mas"><div><h2>Bueno saberlo</h2><ul class="trucos">{h.consejos.map((x) => <li key={x}>{x}</li>)}</ul>{h.red && <p class="nota" style="margin-top:22px;background:var(--papel)"><Icono n="mundo" t={20} /><span>{h.red}</span></p>}</div><div><h2>Suele venir después</h2><div class="entrada-luego">{relacionadas.map((x) => <LineaHerramienta key={x.id} h={x} />)}</div></div></section></main>;
 }

@@ -6,6 +6,8 @@ import { ENTERA, convexa, type Esquinas, type Punto } from '../nucleo/escaner';
 import { prepara } from '../nucleo/hoja';
 import { ajusteDe, hojaFinal, muestraDe, vistaDe, vuelveABuscar, type Ajuste, type Muestra } from '../nucleo/hojas';
 import type { Filtro } from '../nucleo/papel';
+import { conEjemplo } from '../nucleo/ejemplo';
+import { porId } from '../herramientas/catalogo';
 import { idiomaPropio, ocrPdf } from '../nucleo/ocr';
 import { motor } from '../motor/cliente';
 import { Cancelado, acota, esMovil, esTactil, plural } from '../nucleo/util';
@@ -69,9 +71,9 @@ function Panel({ docs, op, pon }: Props<OEsc>) {
     <Grupo><Interruptor on={op.ocr} pon={(ocr) => pon({ ocr })} t="Reconocer el texto" d="Podrás buscar y copiar dentro del PDF." />{op.ocr && <div style="margin-top:16px"><Idiomas valor={op.idiomas} pon={(idiomas) => pon({ idiomas })} /></div>}</Grupo></>;
 }
 function Inicio({ alSoltar, ocupado }: { alSoltar: (f: File[]) => void; ocupado: boolean }) {
-  const pasa = (fs: File[]) => { const x = criba(fs, ['imagen'], true); if (x.length) alSoltar(x); }, encima = useVentana(pasa, !ocupado), tactil = useMemo(esTactil, []), salas = useSalas(), movil = async () => { const f = await conMovil(); if (f?.length) alSoltar(f); };
+  const pasa = (fs: File[]) => { const x = criba(fs, ['imagen'], true); if (x.length) alSoltar(x); }, encima = useVentana(pasa, !ocupado), tactil = useMemo(esTactil, []), salas = useSalas(), movil = async () => { const f = await conMovil(); if (f?.length) alSoltar(f); }, prueba = () => conEjemplo(porId.get('escanear')!, alSoltar);
   return <div class={`soltar sombra ${encima ? 'encima' : ''}`}><div class="hoja"><div class="soltar-cuerpo escaner-inicio"><h2>{encima ? 'Suéltalas, las tengo' : 'Escanea con la cámara'}</h2>
-    <button class="boton pri grande" disabled={ocupado} onClick={() => conCamara(alSoltar)}><Icono n={ocupado ? 'girad' : 'camara'} clase={ocupado ? 'girando' : ''} />{ocupado ? 'Preparando…' : 'Abrir la cámara'}</button>{salas && !tactil && <button class="boton" disabled={ocupado} onClick={movil}><Icono n="movil" t={21} />Usar la cámara del móvil</button>}<span class="o">o</span><BotonArchivo acepta={['imagen']} varios clase="boton" alElegir={pasa}><Icono n="imagen" t={21} />Elegir fotos que ya tengas</BotonArchivo>{!tactil && <p class="ayuda">También puedes soltarlas aquí</p>}<p class="soltar-nota"><Icono n="escudo" t={18} /><span>Las fotos se quedan en tu dispositivo</span></p></div></div></div>;
+    <button class="boton pri grande" disabled={ocupado} onClick={() => conCamara(alSoltar)}><Icono n={ocupado ? 'girad' : 'camara'} clase={ocupado ? 'girando' : ''} />{ocupado ? 'Preparando…' : 'Abrir la cámara'}</button>{salas && !tactil && <button class="boton" disabled={ocupado} onClick={movil}><Icono n="movil" t={21} />Usar la cámara del móvil</button>}<span class="o">o</span><BotonArchivo acepta={['imagen']} varios clase="boton" alElegir={pasa}><Icono n="imagen" t={21} />Elegir fotos que ya tengas</BotonArchivo><button class="boton plano chico" disabled={ocupado} onClick={prueba}><Icono n="chispa" t={18} />Probar con un ejemplo</button>{!tactil && <p class="ayuda">También puedes soltarlas aquí</p>}<p class="soltar-nota"><Icono n="escudo" t={18} /><span>Las fotos se quedan en tu dispositivo</span></p></div></div></div>;
 }
 export const escanear: Taller<OEsc> = {
   flujo: true, ini: () => ({ filtro: 'documento', papel: 'auto', ocr: false, idiomas: [idiomaPropio()] }), etiqueta: (d) => (d.length > 1 ? `Crear PDF de ${d.length} hojas` : 'Crear PDF'), Mesa, Panel, Inicio,

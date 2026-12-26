@@ -86,6 +86,18 @@ with tempfile.TemporaryDirectory() as t:
 from reportlab.lib.utils import ImageReader
 c = canvas.Canvas(str(O / 'escaneo.pdf'), pagesize=A4); c.setTitle('Escaneo'); c.drawImage(ImageReader(e), 0, 0, A4[0], A4[1]); c.save()
 
+# ── Fotos de papeles sobre una mesa, para probar el escáner
+def papel(origen, destino, esquinas, semilla, W=1500, H=2000):
+    r = np.random.default_rng(semilla); yy, xx = np.mgrid[0:H, 0:W].astype(float)
+    veta = np.asarray(Image.fromarray((r.random((H // 90, W // 3)) * 255).astype('uint8')).resize((W, H), Image.BICUBIC)).astype(float) / 255; veta = veta * .7 + .3 * np.sin(yy / 34 + 5 * np.sin(xx / 420)); mesa = np.stack([112 + 34 * veta, 72 + 24 * veta, 46 + 16 * veta], -1); mesa[(yy % 500) < 5] *= .55
+    with tempfile.TemporaryDirectory() as t: subprocess.run(['pdftoppm', '-r', '150', '-f', '1', '-l', '1', '-png', str(O / origen), f'{t}/p'], check=True); im = Image.open(next(Path(t).glob('*.png'))).convert('RGB'); im.load()
+    w, h = im.size; A = []; B = []
+    for (x, y), (u, v) in zip(esquinas, [(0, 0), (w, 0), (w, h), (0, h)]): A += [[x, y, 1, 0, 0, 0, -u * x, -u * y], [0, 0, 0, x, y, 1, -v * x, -v * y]]; B += [u, v]
+    k = np.linalg.solve(np.array(A, float), np.array(B, float)); hoja = np.asarray(im.transform((W, H), Image.PERSPECTIVE, k, Image.BICUBIC)).astype(float); m = Image.new('L', (w, h), 255).transform((W, H), Image.PERSPECTIVE, k, Image.BICUBIC)
+    luz = 1.02 - .3 * xx / W - .16 * yy / H; sombra = np.asarray(m.transform((W, H), Image.AFFINE, (1, 0, -16, 0, 1, -20)).filter(ImageFilter.GaussianBlur(20))).astype(float)[..., None] / 255; m = np.asarray(m.filter(ImageFilter.GaussianBlur(.8))).astype(float)[..., None] / 255
+    f = mesa * (1 - .55 * sombra) * (1 - m) + hoja * np.array([.97, .95, .9]) * m; f = f * luz[..., None] + r.normal(0, 3, (H, W, 1)); Image.fromarray(f.clip(0, 255).astype('uint8')).filter(ImageFilter.GaussianBlur(.5)).save(O / destino, quality=74)
+papel('guia.pdf', 'papel-1.jpg', [(235, 250), (1255, 180), (1370, 1730), (120, 1790)], 7); papel('factura.pdf', 'papel-2.jpg', [(300, 170), (1330, 300), (1235, 1800), (110, 1690)], 8)
+
 # ── Álbum pesado
 doc('fotos.pdf', [P('Álbum de la excursión', T), P('Tres fotos a tamaño completo, tal como salen de la cámara.', S)] + [z for f in (f1, f2, f3) for z in (Foto(jpg(f, 93), 471, 314), Spacer(1, 16))], 'Álbum de la excursión', 'Álbum')
 

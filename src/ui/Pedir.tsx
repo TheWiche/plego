@@ -3,7 +3,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { abrir, type Doc } from '../nucleo/documento';
 import { descargar } from '../nucleo/entrega';
 import { guardado } from '../nucleo/bandeja';
-import { ejemplo } from '../nucleo/ejemplo';
+import { conEjemplo } from '../nucleo/ejemplo';
 import { anula, direccionDe, estado, pedidas, pide, recibe, recoge, type Pedida, type Peticion } from '../nucleo/pedir';
 import { servidor } from '../nucleo/servidor';
 import { Aviso, sinExt } from '../nucleo/util';
@@ -29,5 +29,5 @@ export function InicioFirmar({ alSoltar, ocupado, ponDocs }: { alSoltar: (f: Fil
   const h = porId.get('firmar')!, [m] = useState(() => /^#firma=([\w-]{20,40})\.([\w-]{20,60})$/.exec(location.hash)), [q, ponQ] = useState<Peticion | string | null>(null), [ps, ponPs] = useState(pedidas.todas), salas = useSalas(); useEffect(() => { if (!m) return; let v = true; recibe(m[1], m[2]).then((x) => v && ponQ(x), (e) => v && ponQ(e instanceof Aviso ? e.message : 'No se ha podido abrir el enlace.')); return () => { v = false; }; }, []);
   const entra = async (p: Peticion) => { try { const d = await abrir(p.datos, p.nombre); peticiones.set(d.datos, p); history.replaceState(null, '', location.pathname); ponDocs([d]); } catch (e) { dice(e); } };
   if (m && typeof q !== 'string') return <div class="soltar sombra"><div class="hoja"><div class="peticion">{q ? <><Icono n="firma" t={44} g={1.8} /><h2>{q.de || 'Alguien'} te pide una firma</h2><p><b>{q.nombre}</b></p>{q.mensaje && <blockquote>{q.mensaje}</blockquote>}<button class="boton pri grande" onClick={() => entra(q)}>Leer y firmar<Icono n="sigue" /></button><p class="soltar-nota"><Icono n="escudo" t={18} /><span>Ha llegado cifrado y se ha abierto aquí</span></p></> : <><Icono n="girad" t={34} clase="girando" /><p>Abriendo el documento</p></>}</div></div></div>;
-  return <Soltar acepta={h.acepta} varios={false} alSoltar={alSoltar} ocupado={ocupado} ejemplo={async () => alSoltar(await ejemplo(h))} extra={<>{typeof q === 'string' && <p class="nota mal" role="alert">{q}</p>}{salas && ps.length > 0 && <div class="pedidas"><h3>Firmas que has pedido</h3><ul>{ps.map((p) => <Fila key={p.id} p={p} cambia={() => ponPs(pedidas.todas())} />)}</ul></div>}</>} />;
+  return <Soltar acepta={h.acepta} varios={false} alSoltar={alSoltar} ocupado={ocupado} ejemplo={() => conEjemplo(h, alSoltar)} extra={<>{typeof q === 'string' && <p class="nota mal" role="alert">{q}</p>}{salas && ps.length > 0 && <div class="pedidas"><h3>Firmas que has pedido</h3><ul>{ps.map((p) => <Fila key={p.id} p={p} cambia={() => ponPs(pedidas.todas())} />)}</ul></div>}</>} />;
 }

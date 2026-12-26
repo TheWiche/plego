@@ -14,7 +14,7 @@ async function ficherosDe(dt: DataTransfer): Promise<File[]> {
 }
 export function criba(fs: File[], acepta: Tipo[], varios: boolean): File[] {
   const si = fs.filter((f) => { const t = tipoDe(f.name, f.type); return t ? acepta.includes(t) : acepta.includes('pdf') && !/\.[a-z0-9]+$/i.test(f.name); }), no = fs.length - si.length;
-  if (no) avisar(si.length ? `${no === 1 ? 'Un archivo no vale' : `${no} archivos no valen`} para esta herramienta y se ${no === 1 ? 'ha' : 'han'} dejado fuera.` : `Aquí solo valen archivos ${acepta.map((t) => NOMBRE_TIPO[t]).join(' o ')}.`, { mal: !si.length });
+  if (no) avisar(si.length ? `${no === 1 ? 'Un archivo no vale' : `${no} archivos no valen`} para esta herramienta y se ${no === 1 ? 'ha' : 'han'} dejado fuera.` : `Aquí solo valen ${acepta[0] === 'imagen' ? '' : 'archivos '}${acepta.map((t) => NOMBRE_TIPO[t]).join(' o ')}.`, { mal: !si.length });
   if (!varios && si.length > 1) { avisar('Esta herramienta trabaja con un archivo cada vez: se usa el primero.'); return si.slice(0, 1); } return si;
 }
 /** Convierte toda la ventana en zona de soltado mientras esté montado. */

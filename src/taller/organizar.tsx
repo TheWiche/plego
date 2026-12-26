@@ -23,7 +23,7 @@ export const unir: Taller<OUnir> = {
     if (docs.length < 2 && docs[0].paginas.value < 1) throw new Aviso('Añade al menos otro archivo.'); const antes = docs.reduce((a, d) => a + d.peso, 0); let out: Uint8Array;
     if (op.alternas && docs.length === 2) { const [a, b] = await Promise.all(docs.map(comoPdf)), [n, m] = docs.map((d) => d.paginas.value), hs = []; for (let i = 0; i < Math.max(n, m); i++) { if (i < n) hs.push({ doc: 0, pag: i + 1, giro: docs[0].giro.value }); if (i < m) hs.push({ doc: 1, pag: m - i, giro: docs[1].giro.value }); } out = await motor(avance).componer([a, b], hs); }
     else { const ps = []; for (const d of docs) { if (d.tipo === 'imagen') for (const b of await normaliza(d.datos, d.nombre)) ps.push({ bytes: b, nombre: d.nombre, imagen: true, giro: d.giro.value }); else ps.push({ bytes: await bytes(d.datos), nombre: d.nombre, giro: d.giro.value }); } out = await motor(avance).unir(ps, { indice: op.indice, caras: op.caras }); }
-    return { archivos: [pdfDeBytes(`${base(docs[0])}-unido.pdf`, out)], titulo: `${docs.length} archivos, un solo PDF`, nota: out.length < antes * 0.9 ? undefined : undefined };
+    return { archivos: [pdfDeBytes(`${base(docs[0])}-unido.pdf`, out)], titulo: docs.length > 1 ? `${docs.length} archivos, un solo PDF` : 'Tu PDF está listo', nota: out.length < antes * 0.9 ? undefined : undefined };
   },
 };
 
