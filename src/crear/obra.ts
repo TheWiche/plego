@@ -4,6 +4,7 @@ import { caja } from './caminos';
 import { icono, type Adorno } from './adornos';
 import { altoDe, anchoDe, familia, parte, variante } from './letras';
 import { encima } from './paletas';
+import { LOCAL } from '../nucleo/idioma';
 export type OT = Partial<Omit<PTexto, 'k' | 'x' | 'y' | 'w' | 'h' | 't' | 's'>>; export type OS = Partial<Omit<PForma, 'k' | 'x' | 'y' | 'w' | 'h' | 'd'>>; export type OF = Partial<Omit<PFoto, 'k' | 'x' | 'y' | 'w' | 'h' | 'foto'>>;
 export const lee = (d: any, k: string): any => k.split('.').reduce((o, q) => (o == null ? o : Array.isArray(o) && !/^\d+$/.test(q) ? o.find((x) => x._ === q) : o[q]), d);
 export class Obra {
@@ -30,8 +31,8 @@ export class Obra {
   ancho(t: string | undefined, s: number, o: OT = {}) { return t ? anchoDe(t, o.l ?? 'b', s, this.e, o) : 0; }
   sobre(t: Tinta) { return encima(t, this.e); }
   /** El tamaño más grande con el que un texto cabe en una caja sin partir palabras. */
-  cabe(t: string | undefined, w: number, h: number, max: number, o: OT = {}) { if (!t) return max; let s = max; const ps = (o.may ? t.toLocaleUpperCase('es') : t).split(/\s+/); while (s > max * 0.25 && (ps.some((p) => this.ancho(p, s, { ...o, may: false }) > w) || this.alto(t, s, w, o) > h)) s *= 0.96; const l = (q: number) => this.lineas(t, q, w, o), suelta = (xs: string[]) => xs.length > 1 && t.length < 70 && xs.some((x) => x.trim().length < 4 && t.trim().length > 6); if (suelta(l(s))) for (let q = s; q > s * 0.68; q *= 0.96) if (!suelta(l(q))) { s = q; break; } return s; }
-  lineas(t: string, s: number, w: number, o: OT = {}) { return parte(o.may ? t.toLocaleUpperCase('es') : t, variante(familia(o.l ?? 'b', this.e), o.n, o.i), s, o.esp ?? 0, w).ls; }
+  cabe(t: string | undefined, w: number, h: number, max: number, o: OT = {}) { if (!t) return max; let s = max; const ps = (o.may ? t.toLocaleUpperCase(LOCAL) : t).split(/\s+/); while (s > max * 0.25 && (ps.some((p) => this.ancho(p, s, { ...o, may: false }) > w) || this.alto(t, s, w, o) > h)) s *= 0.96; const l = (q: number) => this.lineas(t, q, w, o), suelta = (xs: string[]) => xs.length > 1 && t.length < 70 && xs.some((x) => x.trim().length < 4 && t.trim().length > 6); if (suelta(l(s))) for (let q = s; q > s * 0.68; q *= 0.96) if (!suelta(l(q))) { s = q; break; } return s; }
+  lineas(t: string, s: number, w: number, o: OT = {}) { return parte(o.may ? t.toLocaleUpperCase(LOCAL) : t, variante(familia(o.l ?? 'b', this.e), o.n, o.i), s, o.esp ?? 0, w).ls; }
   /** Etiqueta con fondo del ancho de su texto. */
   pildora(id: string, t: string | undefined, x: number, y: number, s: number, c: Tinta, o: OT & { al?: 'i' | 'c' | 'd'; px?: number; py?: number; rad?: number; borde?: boolean; max?: number } = {}) { if (!t?.trim()) return 0; const { px = s * 0.9, py = s * 0.5, rad, borde, al = 'i', max, ...r } = o, w = Math.min(max ?? 1e9, this.ancho(t, s, r) + px * 2), h = s * 1.25 + py * 2, X = al === 'c' ? x - w / 2 : al === 'd' ? x - w : x; this.caja(X, y, w, h, borde ? null : c, rad ?? h / 2, borde ? { bc: c, bg: Math.max(0.8, s * 0.09) } : {}); this.t(id, t, X + px * 0.4, y, w - px * 0.8, h, s, { al: 'c', v: 'm', c: borde ? c : this.sobre(c), ...r }); return w; }
 }

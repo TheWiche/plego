@@ -9,6 +9,7 @@ import { Aviso, Cancelado, peso, plural } from '../nucleo/util';
 import { cancelarMotor } from '../motor/cliente';
 import { Soltar, criba, useVentana } from '../ui/Soltar';
 import { LineaHerramienta } from '../ui/Cabecera';
+import { Ayuda } from '../ui/Ayuda';
 import { Pila } from '../ui/Pila';
 import { Plegado } from '../ui/Plegado';
 import { Resultado } from '../ui/Resultado';
@@ -59,5 +60,5 @@ function Entrada({ h, t, entra, abriendo, ponDocs }: { h: H; t: Taller | null; e
   return <main id="principal" class={`entrada c-${c.color}`}><section class="entrada-cab"><div class="ancho"><div class="entrada-texto"><p class="entrada-cat"><a href={enlace(PRODUCTOS[productoDe(h)].ruta + '#' + h.cat)}>{c.nombre}</a></p><h1>{h.nombre}</h1><p class="entrada-intro">{h.intro}</p><Escena id={h.id} alto={150} izq viva /></div>
     <div class="entrada-hoja">{!t && PROPIO.has(h.id) ? <div class="soltar sombra"><div class="hoja" /></div> : Inicio ? <Inicio alSoltar={entra} ocupado={abriendo} ponDocs={ponDocs} /> : <Soltar acepta={h.acepta} varios={h.varios} alSoltar={entra} ocupado={abriendo} ejemplo={() => conEjemplo(h, entra)} />}</div></div></section>
     <section class="ancho triptico-s" aria-label="Cómo funciona"><ol class="triptico">{h.pasos.map((p, i) => <li key={i}><span>{i + 1}</span><p>{p}</p></li>)}</ol></section>
-    <section class="ancho entrada-mas"><div><h2>Bueno saberlo</h2><ul class="trucos">{h.consejos.map((x) => <li key={x}>{x}</li>)}</ul>{h.red && <p class="nota" style="margin-top:22px;background:var(--papel)"><Icono n="mundo" t={20} /><span>{h.red}</span></p>}</div><div><h2>Suele venir después</h2><div class="entrada-luego">{relacionadas.map((x) => <LineaHerramienta key={x.id} h={x} />)}</div></div></section></main>;
+    <section class="ancho entrada-mas"><div><h2>Bueno saberlo</h2><ul class="trucos">{h.consejos.map((x) => <li key={x}>{x}</li>)}</ul>{h.red && <p class="nota" style="margin-top:22px;background:var(--papel)"><Icono n="mundo" t={20} /><span>{h.red}</span></p>}</div><div><h2>Suele venir después</h2><div class="entrada-luego">{relacionadas.map((x) => <LineaHerramienta key={x.id} h={x} />)}</div></div></section><Ayuda h={h} /></main>;
 }

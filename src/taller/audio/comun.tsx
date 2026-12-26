@@ -1,4 +1,5 @@
 // Lo que comparten las herramientas de audio: a qué formato se guarda, la mesa con su tira y el trabajo en lote.
+import { enNombre } from '../../nucleo/idioma';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import type { Doc } from '../../nucleo/documento';
@@ -29,7 +30,7 @@ export function PanelFormato({ op, pon, docs, copia }: { op: OF; pon: (p: Partia
   return <><Grupo><Lista t="Guardar como" valor={op.f} pon={(f) => pon({ f })} ops={[['igual', `El mismo formato${mismo}`], ...(copia ? [['copia', 'Sin recomprimir'] as const] : []), ['mp3', 'MP3, se abre en todas partes'], ['m4a', 'M4A, más ligero'], ['ogg', 'OGG'], ['wav', 'WAV, sin pérdida'], ['flac', 'FLAC, sin pérdida']]} /></Grupo>{op.f !== 'copia' && quePierde(f as Formato) && <Grupo rotulo="Calidad"><Tiras rotulo="Calidad" valor={op.kbps} pon={(kbps) => pon({ kbps })} ops={[[0, 'Auto'], [128, 'Media'], [192, 'Alta'], [320, 'Máxima']]} /></Grupo>}</>;
 }
 export const INI_F: OF = { f: 'igual', kbps: 0 };
-export const aAudio = (d: Doc | string, b: Blob, sufijo: string, ext: string): Archivo => ({ nombre: `${sinExt(typeof d === 'string' ? d : d.nombre)}${sufijo ? '-' + sufijo : ''}.${ext}`, datos: b });
+export const aAudio = (d: Doc | string, b: Blob, sufijo: string, ext: string): Archivo => ({ nombre: `${sinExt(typeof d === 'string' ? d : d.nombre)}${sufijo ? '-' + enNombre(sufijo) : ''}.${ext}`, datos: b });
 /** Todos los audios por el mismo camino, dos a la vez si el dispositivo da para ello. */
 export async function lote(docs: Doc[], { avance, senal }: Contexto, f: (d: Doc, t: ReturnType<typeof trabajo>, i: number) => Promise<Archivo>, texto = 'Trabajando el sonido'): Promise<Archivo[]> {
   const pr = new Array(docs.length).fill(0), pon = () => avance(pr.reduce((a, b) => a + b, 0) / docs.length, docs.length > 1 ? `${pr.filter((x) => x >= 1).length} de ${docs.length}` : texto); pon();

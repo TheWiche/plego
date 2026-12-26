@@ -1,6 +1,7 @@
 // Utilidades comunes sobre pdf-lib
 import { PDFArray, PDFDict, PDFDocument, PDFName, PDFNumber, PDFRawStream, PDFRef, PDFStream, PDFObject, PDFPage, PDFPageLeaf, concatTransformationMatrix, popGraphicsState, pushGraphicsState, rgb, type PDFFont } from '@cantoo/pdf-lib';
 import fontkit from '@cantoo/fontkit';
+import { RAIZ } from '../nucleo/idioma';
 
 export const N = PDFName.of;
 // pdf-lib apunta la letra otra vez en cada página; si todas comparten recursos, el PDF engorda con el cuadrado de las páginas. Aquí se reutiliza la que ya está.
@@ -49,7 +50,7 @@ export function bytesFuente(f: Familia, negrita = false, cursiva = false) {
   const una = ['caveat', 'dancing', 'sacramento', 'apple', 'anton', 'bangers'].includes(f);
   const ruta = `${FUENTES[f]}-${una ? 'R' : (negrita ? 'B' : '') + (cursiva ? 'I' : '') || 'R'}.ttf`;
   let p = ttf.get(ruta);
-  if (!p) { p = fetch(`${import.meta.env.BASE_URL}vendor/fuentes/${ruta}`).then(async (r) => { if (!r.ok) throw new Error('No se pudo cargar la tipografía'); return new Uint8Array(await r.arrayBuffer()); }); ttf.set(ruta, p); p.catch(() => ttf.delete(ruta)); }
+  if (!p) { p = fetch(`${RAIZ}vendor/fuentes/${ruta}`).then(async (r) => { if (!r.ok) throw new Error('No se pudo cargar la tipografía'); return new Uint8Array(await r.arrayBuffer()); }); ttf.set(ruta, p); p.catch(() => ttf.delete(ruta)); }
   return p;
 }
 const puestas = new WeakMap<PDFDocument, Map<string, Promise<PDFFont>>>();

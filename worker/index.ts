@@ -1,6 +1,7 @@
 // Servidor mínimo de Plego. Nunca ve un documento sin cifrar: trae páginas públicas, une dos dispositivos y guarda sobres cerrados.
 import { Sala, Sobre } from './objetos';
 import { Fallo, permitida, reescribeCss, textoDe, trae } from './web';
+import { enSuIdioma, idiomaDe } from './idioma';
 export { Sala, Sobre };
 export interface Env { ASSETS: Fetcher; SALAS: DurableObjectNamespace<Sala>; SOBRES: DurableObjectNamespace<Sobre>; LIM_WEB?: RateLimit; LIM_REC?: RateLimit; LIM_SOBRE?: RateLimit; /** Workers AI, si se quiere el resumen redactado en la nube */ IA?: Ai; /** solo para pruebas */ PERMITE_LOCAL?: string }
 const CAB = { 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'cross-origin-resource-policy': 'same-origin' }, json = (x: unknown, status = 200) => Response.json(x, { status, headers: CAB }), ID = /^[A-Za-z0-9_-]{20,40}$/;
@@ -47,13 +48,15 @@ async function api(r: Request, env: Env, u: URL): Promise<Response> {
   }
   return json({ error: 'No existe.' }, 404);
 }
+/** En los datos para buscadores las direcciones también van completas. */
+const datosDe = (casa: string) => { let t = ''; return { text(x: Text) { t += x.text; if (x.lastInTextNode) { x.replace(t.replace(/"(url|item|@id|image|logo)":"\//g, `"$1":"${casa}/`), { html: true }); t = ''; } else x.remove(); } }; };
 /** Al compartir un enlace, WhatsApp y las redes piden la dirección completa de la imagen: se añade aquí, sea cual sea el dominio. */
 async function pagina(r: Request, env: Env, u: URL): Promise<Response> {
   const x = await env.ASSETS.fetch(r), casa = (/^(localhost|127\.)/.test(u.hostname) ? u.protocol : 'https:') + '//' + u.host, t = x.headers.get('content-type') ?? ''; if (!x.body) return x;
-  if (/\/(sitemap\.xml|robots\.txt)$/.test(u.pathname) && x.ok) return new Response((await x.text()).replace(/(<loc>|Sitemap: )\//g, `$1${casa}/`), { headers: { ...CAB, 'content-type': t } });
+  if (/\/(sitemap\.xml|robots\.txt)$/.test(u.pathname) && x.ok) return new Response((await x.text()).replace(/(<loc>|Sitemap: |href=")\//g, `$1${casa}/`), { headers: { ...CAB, 'content-type': t } });
   if (!/html/.test(t)) return x; const pon = (a: string) => ({ element(e: Element) { const v = e.getAttribute(a); if (v?.startsWith('/')) e.setAttribute(a, casa + v); } });
-  return new HTMLRewriter().on('meta[property="og:url"], meta[property="og:image"]', pon('content')).on('link[rel="canonical"]', pon('href')).transform(x);
+  return new HTMLRewriter().on('meta[property="og:url"], meta[property="og:image"]', pon('content')).on('link[rel="canonical"], link[rel="alternate"]', pon('href')).on('script[type="application/ld+json"]', datosDe(casa)).transform(x);
 }
 export default {
-  async fetch(r, env) { const u = new URL(r.url); if (!u.pathname.startsWith('/api/')) return pagina(r, env, u); try { return await api(r, env, u); } catch (e) { if (e instanceof Fallo) return json({ error: e.message }, e.codigo); console.error(e instanceof Error ? e.message : 'fallo'); return json({ error: 'El servidor no ha podido hacerlo. Prueba otra vez.' }, 500); } },
+  async fetch(r, env) { const u = new URL(r.url), [l, ruta] = idiomaDe(u.pathname); if (!ruta.startsWith('/api/')) return pagina(r, env, u); if (l !== 'es') u.pathname = ruta; try { return await enSuIdioma(await api(l === 'es' ? r : new Request(u, r), env, u), l); } catch (e) { const f = e instanceof Fallo ? json({ error: e.message }, e.codigo) : json({ error: 'El servidor no ha podido hacerlo. Prueba otra vez.' }, 500); if (!(e instanceof Fallo)) console.error(e instanceof Error ? e.message : 'fallo'); return enSuIdioma(f, l); } },
 } satisfies ExportedHandler<Env>;

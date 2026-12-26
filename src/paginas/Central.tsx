@@ -7,6 +7,7 @@ import { LineaHerramienta } from '../ui/Cabecera';
 import { Propuesta, useEntrada } from '../ui/Entrada';
 import { Etiqueta } from '../ui/Logo';
 import { BotonArchivo } from '../ui/Soltar';
+import { Ayuda } from '../ui/Ayuda';
 import { Icono } from '../ui/Icono';
 import { Escena } from '../escenas/Escena';
 import '../estilos/portada.css';
@@ -69,5 +70,6 @@ export function Central() {
     <Frase />
     <section class="casa ancho"><div class="casa-texto"><h2>Un taller que cabe en tu navegador</h2><p>Otras webs te piden que subas el archivo a sus ordenadores. Aquí pasa al revés: las herramientas vienen al tuyo.</p><a class="boton" href={enlace('/privacidad')}>Ver qué pasa con tus archivos</a></div>
       <ol class="casa-pasos"><li><Icono n="ordenador" t={26} /><div><b>Nada se sube</b><p>Los archivos se abren y se guardan en tu dispositivo. Si algo necesita internet, te lo decimos antes.</p></div></li><li><Icono n="rayo" t={26} /><div><b>Sin cuenta y sin sellos</b><p>No hay registro, ni marcas de Plego en lo que haces, ni un máximo de archivos al día.</p></div></li><li><Icono n="mundo" t={26} /><div><b>También sin conexión</b><p>Después de la primera visita se abre aunque no haya red, y puedes instalarlo como una aplicación.</p></div></li></ol></section>
+    <Ayuda p="general" />
   </main>;
 }

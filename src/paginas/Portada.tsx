@@ -5,6 +5,7 @@ import { usos } from '../nucleo/bandeja';
 import { Buscador, LineaHerramienta } from '../ui/Cabecera';
 import { BotonArchivo } from '../ui/Soltar';
 import { Propuesta, useEntrada } from '../ui/Entrada';
+import { Ayuda } from '../ui/Ayuda';
 import { Icono } from '../ui/Icono';
 import { Etiqueta } from '../ui/Logo';
 import { Escena } from '../escenas/Escena';
@@ -55,5 +56,6 @@ export function Portada({ p }: { p: Producto }) {
       <div class="puentes">{TODOS.filter((x) => x !== p).map((x) => <a key={x} class={`puente anima c-${VECINO[x].c}`} href={enlace(PRODUCTOS[x].ruta)}><Escena id={VECINO[x].e} alto={84} /><span class="crece"><b>{VECINO[x].q} <Etiqueta p={x} alto={28} /><i class="ver">{PRODUCTOS[x].nombre}</i></b><small>{VECINO[x].t} {herramientas(x).length} herramientas con el mismo taller.</small></span></a>)}</div></section>
     <section class="casa ancho"><div class="casa-texto"><h2>{X.casa[0]}</h2><p>{X.casa[1]}</p><a class="boton" href={enlace('/privacidad')}>Ver qué pasa con tus archivos</a></div>
       <ol class="casa-pasos"><li><Icono n="ordenador" t={26} /><div><b>{X.paso[0]}</b><p>{X.paso[1]}</p></div></li><li><Icono n="rayo" t={26} /><div><b>El trabajo lo hace tu equipo</b><p>Los mismos motores que usan los programas de escritorio, compilados para el navegador.</p></div></li><li><Icono n="mundo" t={26} /><div><b>Internet, solo si lo pides</b><p>{X.red}</p></div></li></ol></section>
+    <Ayuda p={p} />
   </main>;
 }

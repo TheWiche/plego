@@ -72,6 +72,17 @@ npx wrangler dev --port 8787         # opcional: el servidor, en otra terminal
 | `src/nucleo` | Piezas comunes: documentos, texto, firma, traducción, cifrado |
 | `worker` | El servidor opcional |
 
+## Idiomas y buscadores
+
+La web se escribe en español y se compila una vez por idioma. `scripts/idioma.mjs` cambia cada texto por el de `idiomas/<idioma>/*.json`, y el inglés sale en `/en/` con sus propias direcciones (`idiomas/en/rutas.json`).
+
+- `node scripts/idioma-revisa.mjs en`: comprueba que cada traducción encaja en su sitio.
+- `src/ayuda/<idioma>`: título y descripción para buscadores, preguntas frecuentes y guías de cada página.
+- `scripts/prerender.mjs`: escribe cada página ya con su texto, sus datos estructurados, los enlaces entre idiomas y el mapa del sitio.
+- `idiomas/<idioma>/publico`: miniaturas, imágenes al compartir y archivos de ejemplo propios de ese idioma. Se crean con `scripts/plantillas.mjs`, `scripts/portadas.mjs` y `scripts/ejemplos.py`.
+
+Para añadir otro: su línea en `IDIOMAS`, su carpeta de `idiomas`, su carpeta de `src/ayuda` y su `vite build` con `PLEGO_LENG`.
+
 ## Pruebas
 
 ```sh
@@ -84,6 +95,8 @@ node tests/crear.mjs --url http://localhost:8787    # Plego Crear
 ```
 
 Usan Playwright con Chromium, que hay que tener instalado aparte.
+
+`node tests/idioma.mjs en run` (o `crear`, o `central`) pasa las mismas pruebas en inglés.
 
 ## Publicar
 

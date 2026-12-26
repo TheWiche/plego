@@ -1,4 +1,5 @@
 // Cortar: tijeras donde suena, y lo que sobra se pliega.
+import { decimal } from '../../nucleo/idioma';
 import { useMemo } from 'preact/hooks';
 import type { Props, Taller } from '../tipos';
 import type { Archivo } from '../../nucleo/entrega';
@@ -17,7 +18,7 @@ const Mesa = ({ docs, op, pon }: Props<O>) => {
 const Panel = ({ docs, op, pon }: Props<O>) => {
   const dur = infoYa(docs[0])!.dur, plan = planDe(op, docs[0].id, dur);
   return <><PanelCorte {...{ op, pon, dur }} />
-    <Grupo><Desliza t="Entrada suave" v={op.entra} min={0} max={5} paso={0.5} pon={(entra) => pon({ entra })} dice={(v) => (v ? `${String(v).replace('.', ',')} s` : 'No')} /><div style="height:14px" /><Desliza t="Final suave" v={op.sale} min={0} max={5} paso={0.5} pon={(sale) => pon({ sale })} dice={(v) => (v ? `${String(v).replace('.', ',')} s` : 'No')} /></Grupo>
+    <Grupo><Desliza t="Entrada suave" v={op.entra} min={0} max={5} paso={0.5} pon={(entra) => pon({ entra })} dice={(v) => (v ? `${decimal(String(v))} s` : 'No')} /><div style="height:14px" /><Desliza t="Final suave" v={op.sale} min={0} max={5} paso={0.5} pon={(sale) => pon({ sale })} dice={(v) => (v ? `${decimal(String(v))} s` : 'No')} /></Grupo>
     <PanelFormato {...{ op, pon, docs }} copia={seCopia(infoYa(docs[0])!) && !op.entra && !op.sale && (plan.partes.length === 1 || op.modo === 'sueltos')} />{op.f === 'copia' && <Nota>Conserva el sonido original. El corte puede moverse unas centésimas de segundo.</Nota>}</>;
 };
 export const cortar: Taller<O> = {

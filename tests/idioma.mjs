@@ -1,0 +1,12 @@
+// Las mismas pruebas en otro idioma: se traducen con el diccionario de la web y se ejecutan contra /<idioma>.
+// node tests/idioma.mjs en run|crear|central [--url http://localhost:8787] [lo demás, igual que en la prueba]
+import { spawn } from 'node:child_process'; import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'; import path from 'node:path'; import { IDIOMAS, diccionario, traduce } from '../scripts/idioma.mjs';
+const [, , len, cual, ...resto] = process.argv, i = resto.indexOf('--url'), url = (i < 0 ? 'http://localhost:8787' : resto.splice(i, 2)[1]) + '/' + IDIOMAS[len].base.slice(0, -1), de = path.join(import.meta.dirname, cual + '.mjs'), a = path.join(import.meta.dirname, `.${len}-${cual}-${process.pid}.mjs`), dic = diccionario(len);
+// Direcciones sin su producto delante y palabras dentro de expresiones, que el diccionario no ve
+const PARTES = { en: { ajustes: 'settings', Volver: 'Back', Seguir: 'Keep', 'añadir': 'add', concepto: 'item', 'casa, A4': 'home, A4', Imprenta: 'Print shop', Guardar: 'Save', 'el proyecto': 'the project', 'La cámara': 'camera', 'cambios\\. Recórrelos': 'changes\\. ', marcar: 'mark', tachar: 'redact', tapar: 'cover (?:it|the|all|both|\\d)', blanco: 'white', ajustar: 'fit', 'márgenes': 'margins' } }[len];
+await mkdir(path.join(import.meta.dirname, 'salida', len), { recursive: true });
+dic.set('run.mjs|Marina', 'Marina');
+let c = traduce(de, await readFile(de, 'utf8'), dic).replace(/'([a-z0-9-]+)'(?!:)/g, (m, s) => { const v = dic.get('docs/' + s) ?? dic.get('crear/' + s); return v ? `'${v.replace(/^\/?[a-z]+\//, '')}'` : m; }).replace(/\/crear\//g, `${dic.get('/crear')}/`).replace(/\/create\/(cartel|invitacion)/g, (_, s) => dic.get('/crear/' + s)).replaceAll('/crear`', `${dic.get('/crear')}\``).replaceAll("'tests/salida'", `'tests/salida/${len}'`).replaceAll("'es-ES'", `'${IDIOMAS[len].local.replace('_', '-')}'`)
+  .replace('u.pathname === r', `[r, '/${len}' + r].includes(u.pathname)`).replace(/\/(?:\\d\+ )?[^/\n']{3,40}\/i?(?=\s*[,)}])/g, (m) => Object.entries(PARTES).reduce((s, [k, v]) => s.replace(k, v), m));
+if (cual === 'central') c = c.replace(/\n  caso\('(direcciones antiguas|old addresses)'.*/, '').replace(/\['\/unir-pdf', ("[^"]+")\]/, '[$1, $1]').replace(/fill\('[^']*'\)/, "fill('remove background')");
+await writeFile(a, c); const h = spawn(process.execPath, [a, ...(cual === 'central' ? [url] : ['--url', url]), ...resto], { stdio: 'inherit' }); h.on('exit', async (n) => { if (!process.env.GUARDA) await rm(a); process.exit(n ?? 1); });

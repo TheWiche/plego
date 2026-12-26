@@ -14,6 +14,7 @@ import { MarcoFoto, TODO, conRazon, lleno, type R4 } from '../img/forma';
 import { cartel, infoV, trabajoV } from '../../video/video';
 import { duraV, par, type Capa, type Giro, type InfoV, type Lienzo, type PlanV } from '../../video/tipos';
 import { INI_V, MesaVideo, PanelV, aVideo, enteroV, guardaDeV, haz, loteV, nota, useCualV, videos, type OV } from './comun';
+import { LOCAL } from '../../nucleo/idioma';
 
 // ───────── Encuadre
 interface OE extends OV { razon: string; modo: 'recorta' | 'encaja'; r: R4; relleno: 'difumina' | 'color'; color: string }
@@ -46,7 +47,7 @@ export const girar: Taller<OG> = {
 
 // ───────── Velocidad
 interface OVel extends OV { vel: number; voz: boolean; son: boolean }
-const veces = (v: number) => `${v.toLocaleString('es', { maximumFractionDigits: 2 })}×`, planVel = (d: Doc, o: OVel): PlanV => { const p = enteroV(d); return { ...p, vel: o.vel, fps: 60, sonido: p.sonido && o.son ? { ...p.sonido, vel: o.vel, cinta: !o.voz } : null }; };
+const veces = (v: number) => `${v.toLocaleString(LOCAL, { maximumFractionDigits: 2 })}×`, planVel = (d: Doc, o: OVel): PlanV => { const p = enteroV(d); return { ...p, vel: o.vel, fps: 60, sonido: p.sonido && o.son ? { ...p.sonido, vel: o.vel, cinta: !o.voz } : null }; };
 const MesaVe = (p: Props<OVel>) => { const [d, pon] = useCualV(p.docs), plan = useMemo(() => planVel(d, p.op), [d.id, p.op.vel, p.op.voz, p.op.son]); return <MesaVideo p={p} d={d} pon={pon} plan={plan} cab={<span class="mv-antes">{minutos(infoV(d).dur, true)} <Icono n="sigue" t={15} g={2.6} /> <b>{minutos(duraV(plan), true)}</b></span>} pie={(x) => `${minutos(infoV(x).dur, true)} → ${minutos(infoV(x).dur / p.op.vel, true)}`} />; };
 const PanelVe = ({ docs, op, pon }: Props<OVel>) => { const lento = op.vel < 1 && docs.some((d) => infoV(d).fps * op.vel < 20); return <><Grupo><Desliza t="Velocidad" v={Math.round(Math.log2(op.vel) * 20)} min={-40} max={60} pon={(x) => { const v = 2 ** (x / 20); pon({ vel: Math.abs(x) < 3 ? 1 : v < 2 ? Math.round(v * 20) / 20 : Math.round(v * 4) / 4 }); }} dice={() => veces(op.vel)} /><div class="fila junta fichas">{[0.25, 0.5, 1.5, 2, 4, 8].map((v) => <button type="button" key={v} aria-pressed={op.vel === v} onClick={() => pon({ vel: v })}>{veces(v)}</button>)}</div></Grupo>
   {lento && <Grupo><Nota>A cámara lenta se ve más suave si se grabó a 60 imágenes por segundo o más.</Nota></Grupo>}{docs.some((d) => infoV(d).sonido) && <Grupo><Interruptor on={op.son} pon={(son) => pon({ son })} t="Conservar el sonido" />{op.son && <><div style="height:14px" /><Interruptor on={op.voz} pon={(voz) => pon({ voz })} t="Mantener el tono de la voz" d="Si no, suena grave o a ardilla." /></>}</Grupo>}<PanelV {...{ op, pon }} /></>; };

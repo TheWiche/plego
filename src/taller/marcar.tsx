@@ -15,8 +15,9 @@ import { BotonArchivo } from '../ui/Soltar';
 import { Cartas, Contador, Desliza, Grupo, Interruptor, Lista, Nota, Pliegue, Texto, Tiras, avisar } from '../ui/piezas';
 import { Icono } from '../ui/Icono';
 import { base, pdfDeBytes } from './comun';
+import { LOCAL } from '../nucleo/idioma';
 
-const MM = 72 / 25.4, mm = (v: number) => `${(v / MM).toLocaleString('es', { maximumFractionDigits: v < 28 ? 1 : 0 })} mm`;
+const MM = 72 / 25.4, mm = (v: number) => `${(v / MM).toLocaleString(LOCAL, { maximumFractionDigits: v < 28 ? 1 : 0 })} mm`;
 function romano(n: number) { let r = ''; for (const [v, s] of [[1000, 'm'], [900, 'cm'], [500, 'd'], [400, 'cd'], [100, 'c'], [90, 'xc'], [50, 'l'], [40, 'xl'], [10, 'x'], [9, 'ix'], [5, 'v'], [4, 'iv'], [1, 'i']] as [number, string][]) while (n >= v) { r += s; n -= v; } return r || '0'; }
 const numero = (f: string, n: number, t: number) => f.replace(/\{n\}/g, String(n)).replace(/\{total\}/g, String(t)).replace(/\{romano\}/g, romano(n));
 

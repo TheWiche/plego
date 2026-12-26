@@ -1,8 +1,9 @@
 // PDFium (el motor de Chrome) en WebAssembly: pintado fiel, texto con posición y censura real.
 import { init, type WrappedPdfiumModule } from '@embedpdf/pdfium';
+import { RAIZ } from '../nucleo/idioma';
 
 let inst: Promise<WrappedPdfiumModule> | null = null;
-export const pdfium = () => (inst ??= fetch(import.meta.env.BASE_URL + 'vendor/pdfium.wasm').then(async (r) => { const m = await init({ wasmBinary: await r.arrayBuffer() } as any); m.PDFiumExt_Init(); return m; }));
+export const pdfium = () => (inst ??= fetch(RAIZ + 'vendor/pdfium.wasm').then(async (r) => { const m = await init({ wasmBinary: await r.arrayBuffer() } as any); m.PDFiumExt_Init(); return m; }));
 
 export class DocPdfium {
   private constructor(public m: WrappedPdfiumModule, public ptr: number, private mem: number) {}

@@ -6,6 +6,7 @@ import { descomprime, filtros, aJpeg, lienzo } from './imagenes';
 import { ponerCapa, type Palabra } from './capa';
 import { DocPdfium } from './pdfium';
 import { qpdfUno } from './qpdf';
+import { LENG, RAIZ } from '../nucleo/idioma';
 
 export type NivelA = '1B' | '2B' | '2U' | '3B';
 export interface InformeA { bytes: Uint8Array; notas: string[]; rasterizadas: number[] }
@@ -37,7 +38,7 @@ export async function aPdfA(b: Uint8Array, nivel: NivelA, avance?: (f: number, t
   }
   // CMYK sin perfil: se define uno por defecto en cada conjunto de recursos
   let cmyk: PDFRef | null = null; const usaCmyk = objs.some(([, o]) => { const x = dicDe(o); return !!x && [...x.entries()].some(([, v]) => v instanceof PDFName && v.decodeText() === 'DeviceCMYK'); }) || (await tieneOperadorK(d));
-  if (usaCmyk) { const p = new Uint8Array(await (await fetch(import.meta.env.BASE_URL + 'vendor/pdfjs/iccs/CGATS001Compat-v2-micro.icc')).arrayBuffer()); cmyk = c.register(c.flateStream(p, { N: 4 })); notas.add('Se ha definido el perfil de color de la tinta CMYK'); }
+  if (usaCmyk) { const p = new Uint8Array(await (await fetch(RAIZ + 'vendor/pdfjs/iccs/CGATS001Compat-v2-micro.icc')).arrayBuffer()); cmyk = c.register(c.flateStream(p, { N: 4 })); notas.add('Se ha definido el perfil de color de la tinta CMYK'); }
   const pone = (r: unknown) => { if (!(r instanceof PDFDict) || !cmyk) return; let cs = r.lookup(N('ColorSpace')); if (!(cs instanceof PDFDict)) { cs = c.obj({}); r.set(N('ColorSpace'), cs as PDFDict); } if (!(cs as PDFDict).get(N('DefaultCMYK'))) (cs as PDFDict).set(N('DefaultCMYK'), c.obj([N('ICCBased'), cmyk])); };
 
   avance?.(0.4, 'Revisando páginas y anotaciones');
@@ -67,7 +68,7 @@ export async function aPdfA(b: Uint8Array, nivel: NivelA, avance?: (f: number, t
   for (const [r, o] of c.enumerateIndirectObjects()) { const x = dicDe(o); if (x && r !== c.trailerInfo.Root) { x.delete(N('Metadata')); x.delete(N('PieceInfo')); } }
   const titulo = d.getTitle() || 'Documento'; d.setTitle(titulo); const ah = new Date(); d.setProducer('Plego'); if (!d.getCreator()) d.setCreator('Plego'); if (!d.getCreationDate()) d.setCreationDate(ah); d.setModificationDate(ah);
   const inf = c.lookup(c.trailerInfo.Info) as PDFDict | undefined; if (inf instanceof PDFDict) for (const [k, v] of inf.entries()) if (!['Title', 'Author', 'Subject', 'Keywords', 'Creator', 'Producer', 'CreationDate', 'ModDate'].includes(k.decodeText()) || !(c.lookup(v) instanceof PDFString || c.lookup(v) instanceof PDFHexString)) inf.delete(k);
-  if (!cat.lookup(N('Lang'))) cat.set(N('Lang'), PDFString.of('es')); const mi = cat.lookup(N('MarkInfo')); if (mi instanceof PDFDict) mi.delete(N('Suspects'));
+  if (!cat.lookup(N('Lang'))) cat.set(N('Lang'), PDFString.of(LENG)); const mi = cat.lookup(N('MarkInfo')); if (mi instanceof PDFDict) mi.delete(N('Suspects'));
   (d as any).convertToPDFA({ conformance: nivel }); let out: Uint8Array = await guardar(d, !v1);
   if (v1) out = await qpdfUno(['e.pdf', '--object-streams=disable', '--newline-before-endstream', '--force-version=1.4'], { 'e.pdf': out }).catch(() => out);
   if (!notas.size) notas.add('El documento ya cumplía casi todo: solo faltaban los metadatos y el perfil de color');

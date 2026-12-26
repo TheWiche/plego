@@ -1,8 +1,9 @@
 // Un .docx sencillo: títulos, párrafos y viñetas. Para guardar resúmenes.
 import { zipSync, strToU8 } from 'fflate';
+import { LENG } from './idioma';
 export type Linea = { k: 'h1' | 'h2' | 'p' | 'li'; t: string; nota?: string };
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, ''), X = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n', W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"', R = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships', T = 'application/vnd.openxmlformats-officedocument.wordprocessingml.';
-export function notaWord(ls: Linea[], idioma = 'es'): Blob {
+export function notaWord(ls: Linea[], idioma = LENG): Blob {
   const est = (id: string, n: string, tam: number, extra: string) => `<w:style w:type="paragraph" w:styleId="${id}"><w:name w:val="${n}"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/>${extra}</w:pPr><w:rPr><w:b/><w:color w:val="0C2064"/><w:sz w:val="${tam}"/></w:rPr></w:style>`, cuerpo = ls.map((l) => `<w:p><w:pPr>${l.k === 'h1' ? '<w:pStyle w:val="Heading1"/>' : l.k === 'h2' ? '<w:pStyle w:val="Heading2"/>' : l.k === 'li' ? '<w:numPr><w:ilvl w:val="0"/><w:numId w:val="1"/></w:numPr>' : ''}</w:pPr><w:r><w:t xml:space="preserve">${esc(l.t)}</w:t></w:r>${l.nota ? `<w:r><w:rPr><w:color w:val="6B77A6"/><w:sz w:val="18"/></w:rPr><w:t xml:space="preserve"> ${esc(l.nota)}</w:t></w:r>` : ''}</w:p>`).join('');
   const z: Record<string, string> = {
     '[Content_Types].xml': X + `<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="${T}document.main+xml"/><Override PartName="/word/styles.xml" ContentType="${T}styles+xml"/><Override PartName="/word/numbering.xml" ContentType="${T}numbering+xml"/></Types>`,

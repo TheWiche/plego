@@ -4,6 +4,7 @@ import type { Letra } from '../motor/paginas';
 import type { Caja } from '../motor/pdfium';
 import { cargaLetra, cssLista, mide, renglones } from './letras';
 import { uid } from './util';
+import { LOCAL } from './idioma';
 export type Forma = 'rect' | 'elipse' | 'linea' | 'flecha' | 'visto' | 'cruz';
 interface Comun extends Caja { id: string; pag: number; giro?: number; opacidad?: number }
 export interface PTexto extends Comun { t: 'texto'; texto: string; letra: Letra; alinea: 'izq' | 'centro' | 'der'; fondo: string; /** el ancho sigue al texto */ libre: boolean; inter?: number; de?: Origen; papel?: 'fecha' | 'nombre' | 'iniciales'; /** solo en imágenes: reborde de la letra y su grosor en proporción al tamaño */ contorno?: string; borde?: number; sombra?: boolean; mayus?: boolean; /** la letra crece o mengua hasta llenar la caja, como mucho `tope` */ cabe?: boolean; tope?: number }
@@ -16,7 +17,7 @@ export interface PResalte extends Comun { t: 'resalte'; cajas: Caja[]; color: st
 export interface PQuita extends Comun { t: 'quita'; fondo: string }
 export type Pieza = PTexto | PImagen | PForma | PTrazo | PResalte | PQuita;
 export const INTER = 1.2, aire = (p: PTexto) => (p.fondo ? p.letra.tam * 0.28 : 0);
-const tamanos = new Map<string, number>(); const dicho = (p: PTexto) => (p.mayus ? p.texto.toLocaleUpperCase('es') : p.texto);
+const tamanos = new Map<string, number>(); const dicho = (p: PTexto) => (p.mayus ? p.texto.toLocaleUpperCase(LOCAL) : p.texto);
 /** La mayor letra con la que el texto cabe entero en su caja. */
 export function tamCabe(p: PTexto): number {
   if (!p.cabe) return p.letra.tam; const t = dicho(p), a = p.fondo ? 6 : 2, W = Math.max(6, p.w - 2 * a), H = Math.max(6, p.h - 2 * a), it = p.inter ?? INTER, k = [t, p.letra.familia, +!!p.letra.negrita, +!!p.letra.cursiva, W.toFixed(1), H.toFixed(1), it, p.tope ?? 0, cssLista(p.letra)].join('|'); let r = tamanos.get(k); if (r) return r;

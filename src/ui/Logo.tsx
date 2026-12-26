@@ -1,5 +1,6 @@
 // Logotipos de Plego en vector, reconstruidos a partir de las imágenes de marca: la P plegada, y la marca completa con la etiqueta de cada producto.
 import type { Producto } from '../herramientas/catalogo';
+import { LENG } from '../nucleo/idioma';
 const SOLAPA = 'M450.5 74V262C450.5 301 418 329 378 331L195 343.5A11 11 0 0 1 186.5 325L433 82Q441 74 450.5 74Z';
 const P = 'M451 74H620A219 208.5 0 0 1 626 491H457A17 17 0 0 0 440 508V543Q440 565 424 577L291 672A14.5 14.5 0 0 1 267.5 660V438C267.5 390 304 354 354 350L424 342H611A61 61 0 0 0 611 220H451Z';
 // Marca completa
@@ -13,6 +14,8 @@ export const ETIQUETA: Record<Producto, { ancho: number; g: number; d: string; t
   video: { ancho: 418, g: 16, t: 'Vídeo', d: 'M1510 151L1536 219L1562 151 M1584 172V219 M1583 152L1593 143 M1628 171A21.5 24 0 1 1 1628 219A21.5 24 0 1 1 1628 171Z M1649.5 147V219 M1674.5 194H1716.5C1716.5 180 1707.5 171 1695.5 171C1682.5 171 1674 181 1674 195C1674 209 1683.5 219 1696.5 219C1704.5 219 1710.5 216 1714.5 211 M1762 171A21.5 24 0 1 1 1762 219A21.5 24 0 1 1 1762 171Z' },
   crear: { ancho: 401, g: 16, t: 'Crear', d: 'M1561 164C1555 155 1546 151 1538 151C1521 151 1510 166 1510 185C1510 204 1521 219 1538 219C1546 219 1555 215 1561 206 M1585 171V219 M1585 196C1585 181 1593 171 1607 171 M1622 194H1664C1664 180 1655 171 1643 171C1630 171 1621.5 181 1621.5 195C1621.5 209 1631 219 1644 219C1652 219 1658 216 1662 211 M1701.5 171A21.5 24 0 1 1 1701.5 219A21.5 24 0 1 1 1701.5 171Z M1723 171V219 M1748 171V219 M1748 196C1748 181 1756 171 1770 171' },
 };
+// En inglés cambian dos: sin tilde y «Create»
+if (LENG === 'en') { Object.assign(ETIQUETA.video, { t: 'Video', d: ETIQUETA.video.d.replace('M1583 152L1593 143', 'M1584 148V148.01') }); Object.assign(ETIQUETA.crear, { t: 'Create', ancho: 465, d: ETIQUETA.crear.d.replace(/ M1748 171.*$/, '') + ' M1756 152V201C1756 212 1762 219 1773 219 M1743 173H1774 M1792 194H1834C1834 180 1825 171 1813 171C1800 171 1791.5 181 1791.5 195C1791.5 209 1801 219 1814 219C1822 219 1828 216 1832 211' }); }
 const PILDORA: Record<Producto, number> = { docs: 0, img: -352, audio: 0, video: 0, crear: 0 };
 
 /** Marca completa (P plegada, letras y, si se indica, la etiqueta del producto). El azul hereda `color`. */

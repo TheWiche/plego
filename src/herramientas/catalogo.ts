@@ -348,7 +348,7 @@ const HERRAMIENTAS_DOCS: Herramienta[] = [
 export const HERRAMIENTAS: Herramienta[] = [...HERRAMIENTAS_DOCS, ...HERRAMIENTAS_IMG, ...HERRAMIENTAS_AUDIO, ...HERRAMIENTAS_VIDEO, ...HERRAMIENTAS_CREAR];
 /** Página central. */
 export const CENTRAL = { titulo: 'Plego · PDF, fotos, audio, vídeo y diseños, sin subir tus archivos', texto: 'Cinco talleres en uno: Plego Docs para tus PDF, Plego Img para tus fotos, Plego Audio para tu música y tu voz, Plego Vídeo para tus vídeos, y Plego Crear para hacer diseños desde una plantilla. Gratis, sin registro y sin que nada salga de tu dispositivo.' };
-export const productoDe = (h: Pick<Herramienta, 'slug'>): Producto => h.slug.split('/')[0] as Producto;
+export const productoDe = (h: Pick<Herramienta, 'slug'>): Producto => { const r = '/' + h.slug.split('/')[0]; return TODOS.find((p) => PRODUCTOS[p].ruta === r)!; };
 export const herramientas = (p: Producto) => ({ docs: HERRAMIENTAS_DOCS, img: HERRAMIENTAS_IMG, audio: HERRAMIENTAS_AUDIO, video: HERRAMIENTAS_VIDEO, crear: HERRAMIENTAS_CREAR })[p];
 export const porId = new Map(HERRAMIENTAS.map((h) => [h.id, h]));
 export const porSlug = new Map(HERRAMIENTAS.map((h) => [h.slug, h]));

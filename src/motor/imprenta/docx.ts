@@ -8,6 +8,7 @@ import { esperaFotos } from './preparar';
 import { MAPA, Paquete, at, colorDe, dentro, deHex, aHex, emu, geometria, hijo, hijos, leeTema, lineaDe, num, pintaForma, rellenoDe, si, type Cx, type Rel, type RGB } from './ooxml';
 import { graficoDe } from './grafico';
 import type { Hoja, Marca, Op } from './tipos';
+import { LENG } from '../../nucleo/idioma';
 
 const tw = (v: number) => v / 15, NAT: Record<string, number> = { sans: 1.149, serif: 1.149, mono: 1.1328, carlito: 1.2207, caladea: 1.1724 }, NAT2: Record<string, number> = { verdana: 1.2153, tahoma: 1.207, georgia: 1.1362, 'segoe ui': 1.33, garamond: 1.125, 'century gothic': 1.226, 'trebuchet ms': 1.161, 'open sans': 1.3618, roboto: 1.1719, lato: 1.2, montserrat: 1.219, poppins: 1.5, aptos: 1.285 };
 interface Borde { g: number; c: string; s: string; e: number }
@@ -198,7 +199,7 @@ export async function docxAPdf(datos: Uint8Array, o: { titulo?: string } = {}, a
       for (const n of (H as any).pend ?? []) { C.vacia(); await C.lee(notas[n.k].e); H.ops.push(...rebana(C.ops, -1e6, 1e6, n.x, n.y, s.w, true)); } if (W.fondo) antes.unshift({ k: 'caja', x: 0, y: 0, w: s.w, h: s.h, c: W.fondo, a: 1 }); if (s.bd) { const b = s.bd, g = (n: 'top') => b[n]?.e ?? 32, x0 = g('left' as 'top'), y0 = g('top'), x1 = s.w - g('right' as 'top'), y1 = s.h - g('bottom' as 'top'); for (const [n, a, c, d, e] of [['top', x0, y0, x1, y0], ['bottom', x0, y1, x1, y1], ['left', x0, y0, x0, y1], ['right', x1, y0, x1, y1]] as const) if (b[n]) antes.push({ k: 'raya', x: a, y: c, x2: d, y2: e, g: b[n]!.g, c: b[n]!.c, a: 1 }); }
       H.ops.unshift(...antes); if (i % 20 === 0) { avance(0.65 + (0.1 * i) / total, 'Repartiendo en páginas'); corta(); }
     }
-    const nucleo = W.p.xml(W.p.porTipo('', 'core-properties')), tit = dentro(nucleo, 'title')[0]?.textContent?.trim(), leng = at(hijo(W.p.xml(W.p.porTipo(W.main, 'styles'))?.documentElement, 'docDefaults', 'rPrDefault', 'rPr', 'lang'), 'val') ?? 'es'; avance(0.75, 'Escribiendo el PDF');
+    const nucleo = W.p.xml(W.p.porTipo('', 'core-properties')), tit = dentro(nucleo, 'title')[0]?.textContent?.trim(), leng = at(hijo(W.p.xml(W.p.porTipo(W.main, 'styles'))?.documentElement, 'docDefaults', 'rPrDefault', 'rPr', 'lang'), 'val') ?? LENG; avance(0.75, 'Escribiendo el PDF');
     return await motor((f) => avance(0.75 + 0.25 * f, 'Escribiendo el PDF')).imprimir({ hojas: hojas.map(({ ancho, alto, esc, ops }) => ({ ancho, alto, esc, ops })), fotos: C.fotos, titulo: tit || o.titulo, idioma: leng, marcas, anclas });
   } finally { m.cierra(); W.p.cierra(); }
 }

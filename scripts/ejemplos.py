@@ -1,5 +1,6 @@
-"""Crea los archivos de muestra de public/ejemplos (solo hace falta si se cambian). Uso: python3 scripts/ejemplos.py"""
-import io, math, os, random
+"""Crea los archivos de muestra de public/ejemplos (solo hace falta si se cambian). Uso: python3 scripts/ejemplos.py [en]
+Con un idioma, cambia los textos por los de idiomas/<idioma>/muestras/textos.json y los deja en idiomas/<idioma>/publico/ejemplos."""
+import ast, io, json, math, os, random, sys
 from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
@@ -13,7 +14,14 @@ from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen import canvas
 from reportlab.platypus import Image as Foto, ListFlowable, PageBreak, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
-R = Path(__file__).resolve().parent.parent; F = R / 'public/vendor/fuentes'; O = R / 'public/ejemplos'; O.mkdir(parents=True, exist_ok=True)
+R = Path(__file__).resolve().parent.parent; F = R / 'public/vendor/fuentes'; LEN = globals().get('LEN'); O = R / f'idiomas/{LEN}/publico/ejemplos' if LEN else R / 'public/ejemplos'; O.mkdir(parents=True, exist_ok=True)
+if not LEN and len(sys.argv) > 1:
+    dic = json.loads((R / f'idiomas/{sys.argv[1]}/muestras/textos.json').read_text()); arbol = ast.parse(Path(__file__).read_text())
+    for x in ast.walk(arbol):
+        if isinstance(x, ast.Constant) and isinstance(x.value, str): x.value = dic.get(x.value, x.value)
+    exec(compile(arbol, __file__, 'exec'), {'__name__': '__main__', '__file__': __file__, 'LEN': sys.argv[1]})
+    for f in ['foto-1.jpg', 'foto-2.jpg']: (O.parent.parent / f'idiomas/{sys.argv[1]}/publico/ejemplos' / f).unlink()
+    sys.exit()
 for n, a in [('C', 'carlito'), ('T', 'tinos')]:
     for s, x in [('', 'R'), ('B', 'B'), ('I', 'I'), ('BI', 'BI')]: pdfmetrics.registerFont(TTFont(n + s, str(F / f'{a}-{x}.ttf')))
     pdfmetrics.registerFontFamily(n, normal=n, bold=n + 'B', italic=n + 'I', boldItalic=n + 'BI')

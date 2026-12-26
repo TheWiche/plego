@@ -6,7 +6,7 @@
   "description": "Plego: todas las herramientas PDF, en el navegador.",
   "scripts": {
     "dev": "node scripts/assets.mjs && vite",
-    "build": "node scripts/assets.mjs && tsc --noEmit && vite build && node scripts/prerender.mjs",
+    "build": "node scripts/assets.mjs && tsc --noEmit && vite build && PLEGO_LENG=en vite build && node scripts/prerender.mjs",
     "preview": "vite preview --port 4173",
     "typecheck": "tsc --noEmit",
     "test": "node tests/run.mjs",

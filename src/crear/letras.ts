@@ -1,8 +1,9 @@
 // Tipografías de Plego Crear (todas con licencia abierta) y cómo se reparte un texto en renglones.
 import type { Estilo, PTexto } from './tipos';
 import { signal } from '@preact/signals';
-const V = import.meta.env.BASE_URL + 'vendor/fuentes/';
-export interface Fam { id: string; n: string; /** tiene negrita */ b?: boolean; i?: boolean; g: 'Con carácter' | 'Limpias' | 'Clásicas' | 'A mano' }
+import { LOCAL, RAIZ } from '../nucleo/idioma';
+const V = RAIZ + 'vendor/fuentes/';
+export interface Fam { id: string; n: string; /** tiene negrita */ b?: boolean; i?: boolean; g: string }
 export const FAMS: Fam[] = [
   { id: 'gabarito', n: 'Gabarito', b: true, g: 'Limpias' }, { id: 'poppins', n: 'Poppins', b: true, i: true, g: 'Limpias' }, { id: 'montserrat', n: 'Montserrat', b: true, i: true, g: 'Limpias' }, { id: 'work-sans', n: 'Work Sans', b: true, i: true, g: 'Limpias' }, { id: 'source-sans-3', n: 'Source Sans', b: true, i: true, g: 'Limpias' }, { id: 'nunito', n: 'Nunito', b: true, i: true, g: 'Limpias' }, { id: 'josefin-sans', n: 'Josefin', b: true, i: true, g: 'Limpias' }, { id: 'space-grotesk', n: 'Space Grotesk', b: true, g: 'Limpias' }, { id: 'oswald', n: 'Oswald', b: true, g: 'Limpias' }, { id: 'arimo', n: 'Arial', b: true, i: true, g: 'Limpias' },
   { id: 'playfair-display', n: 'Playfair', b: true, i: true, g: 'Clásicas' }, { id: 'cormorant-garamond', n: 'Cormorant', b: true, i: true, g: 'Clásicas' }, { id: 'eb-garamond', n: 'Garamond', b: true, i: true, g: 'Clásicas' }, { id: 'lora', n: 'Lora', b: true, i: true, g: 'Clásicas' }, { id: 'dm-serif-display', n: 'DM Serif', i: true, g: 'Clásicas' }, { id: 'tinos', n: 'Times', b: true, i: true, g: 'Clásicas' }, { id: 'cousine', n: 'Courier', b: true, i: true, g: 'Clásicas' },
@@ -32,11 +33,11 @@ const letras = (t: string) => [...t].length;
 export function parte(t: string, v: string, s: number, esp: number, w: number): { ls: string[]; rota: boolean } { const m = (x: string) => ancho1(x, v) * s + letras(x) * esp * s, ls: string[] = []; let rota = false; for (const p of t.replace(/ ([·|–—])(?= )/g, '\u00a0$1').split('\n')) { let l = ''; for (const q of p.split(' ')) { const x = l ? l + ' ' + q : q; if (!l || m(x) - esp * s <= w + 0.05) { l = x; } else { ls.push(l); l = q; } if (l === q && m(q) - esp * s > w + 0.05) { rota = true; if (letras(q) > 1) { let r = ''; for (const c of q) { if (r && m(r + c) > w) { ls.push(r); r = c; } else r += c; } l = r; } } } ls.push(l); } return { ls, rota }; }
 /** Reparte el texto y, si no cabe en su caja, lo encoge. */
 export function compon(p: PTexto, e: Estilo): Compuesto {
-  const v = variante(familia(p.l, e), p.n, p.i), t = p.may ? p.t.toLocaleUpperCase('es') : p.t, int = p.int ?? 1.25, esp = p.esp ?? 0, min = p.min ?? 0.3; let s = p.s, r = parte(t, v, s, esp, p.w); for (let k = 0; k < 40 && s > p.s * min && (r.rota || r.ls.length * s * int > p.h + s * 0.3); k++) { s = Math.max(p.s * min, s * 0.955); r = parte(t, v, s, esp, p.w); }
+  const v = variante(familia(p.l, e), p.n, p.i), t = p.may ? p.t.toLocaleUpperCase(LOCAL) : p.t, int = p.int ?? 1.25, esp = p.esp ?? 0, min = p.min ?? 0.3; let s = p.s, r = parte(t, v, s, esp, p.w); for (let k = 0; k < 40 && s > p.s * min && (r.rota || r.ls.length * s * int > p.h + s * 0.3); k++) { s = Math.max(p.s * min, s * 0.955); r = parte(t, v, s, esp, p.w); }
   // Centrado: renglones parejos, sin una palabra suelta al final
   if (p.al === 'c' && !r.rota && r.ls.length > 1 && r.ls.length < 6 && !p.t.includes('\n')) { let a = p.w * 0.45, b = p.w; for (let j = 0; j < 7; j++) { const m = (a + b) / 2, q = parte(t, v, s, esp, m); if (!q.rota && q.ls.length === r.ls.length) { b = m; r = q; } else a = m; } }
   const alto = r.ls.length * s * int, y0 = p.v === 'm' ? (p.h - alto) / 2 : p.v === 'b' ? p.h - alto : 0, [a, b] = subeBaja(v), base = (s * int - (a + b) * s) / 2 + a * s; let ancho = 0; const ls = r.ls.map((l, i) => { const w = ancho1(l, v) * s + Math.max(0, letras(l) - 1) * esp * s; ancho = Math.max(ancho, w); return { t: l, w, x: p.al === 'c' ? (p.w - w) / 2 : p.al === 'd' ? p.w - w : 0, y: y0 + i * s * int + base }; }); return { v, s, int, ls, alto, ancho };
 }
 /** Alto que ocupará un texto sin encogerlo. */
-export const altoDe = (t: string, l: string, s: number, w: number, e: Estilo, o: { n?: boolean; i?: boolean; int?: number; esp?: number; may?: boolean } = {}) => { const v = variante(familia(l, e), o.n, o.i); return parte(o.may ? t.toLocaleUpperCase('es') : t, v, s, o.esp ?? 0, w).ls.length * s * (o.int ?? 1.25); };
-export const anchoDe = (t: string, l: string, s: number, e: Estilo, o: { n?: boolean; i?: boolean; esp?: number; may?: boolean } = {}) => ancho1(o.may ? t.toLocaleUpperCase('es') : t, variante(familia(l, e), o.n, o.i)) * s + letras(t) * (o.esp ?? 0) * s;
+export const altoDe = (t: string, l: string, s: number, w: number, e: Estilo, o: { n?: boolean; i?: boolean; int?: number; esp?: number; may?: boolean } = {}) => { const v = variante(familia(l, e), o.n, o.i); return parte(o.may ? t.toLocaleUpperCase(LOCAL) : t, v, s, o.esp ?? 0, w).ls.length * s * (o.int ?? 1.25); };
+export const anchoDe = (t: string, l: string, s: number, e: Estilo, o: { n?: boolean; i?: boolean; esp?: number; may?: boolean } = {}) => ancho1(o.may ? t.toLocaleUpperCase(LOCAL) : t, variante(familia(l, e), o.n, o.i)) * s + letras(t) * (o.esp ?? 0) * s;

@@ -1,4 +1,5 @@
 // Reconocimiento de texto con Tesseract en el propio dispositivo, varias páginas a la vez.
+import { LENG } from './idioma';
 import type { Worker as Lector } from 'tesseract.js';
 import type { Palabra } from '../motor/capa';
 import { cancelarMotor, motor } from '../motor/cliente';
@@ -7,7 +8,7 @@ import { V, absoluto } from './pdfjs';
 import { Aviso, Cancelado, enCola, esMovil } from './util';
 
 export const IDIOMAS: [string, string][] = [['spa', 'Español'], ['eng', 'Inglés'], ['cat', 'Catalán'], ['glg', 'Gallego'], ['eus', 'Euskera'], ['por', 'Portugués'], ['fra', 'Francés'], ['ita', 'Italiano'], ['deu', 'Alemán'], ['nld', 'Neerlandés'], ['pol', 'Polaco'], ['ron', 'Rumano'], ['swe', 'Sueco'], ['dan', 'Danés'], ['nor', 'Noruego'], ['fin', 'Finés'], ['ces', 'Checo'], ['slk', 'Eslovaco'], ['slv', 'Esloveno'], ['hrv', 'Croata'], ['hun', 'Húngaro'], ['ell', 'Griego'], ['tur', 'Turco'], ['rus', 'Ruso'], ['ukr', 'Ucraniano'], ['bul', 'Búlgaro'], ['srp', 'Serbio'], ['ara', 'Árabe'], ['heb', 'Hebreo'], ['fas', 'Persa'], ['hin', 'Hindi'], ['ben', 'Bengalí'], ['chi_sim', 'Chino simplificado'], ['chi_tra', 'Chino tradicional'], ['jpn', 'Japonés'], ['kor', 'Coreano'], ['vie', 'Vietnamita'], ['tha', 'Tailandés'], ['ind', 'Indonesio'], ['msa', 'Malayo'], ['tgl', 'Tagalo'], ['lat', 'Latín'], ['epo', 'Esperanto'], ['est', 'Estonio'], ['lav', 'Letón'], ['lit', 'Lituano'], ['isl', 'Islandés'], ['gle', 'Irlandés'], ['cym', 'Galés'], ['afr', 'Afrikáans'], ['sqi', 'Albanés'], ['mkd', 'Macedonio'], ['bel', 'Bielorruso'], ['kat', 'Georgiano'], ['hye', 'Armenio'], ['urd', 'Urdu'], ['tam', 'Tamil'], ['tel', 'Telugu'], ['swa', 'Suajili']];
-export const idiomaPropio = () => { const l = navigator.language.slice(0, 2), m: Record<string, string> = { es: 'spa', en: 'eng', ca: 'cat', gl: 'glg', eu: 'eus', pt: 'por', fr: 'fra', it: 'ita', de: 'deu' }; return m[l] ?? 'spa'; };
+export const idiomaPropio = () => { const l = navigator.language.slice(0, 2), m: Record<string, string> = { es: 'spa', en: 'eng', ca: 'cat', gl: 'glg', eu: 'eus', pt: 'por', fr: 'fra', it: 'ita', de: 'deu' }; return m[l] ?? (LENG === 'en' ? 'eng' : 'spa'); };
 
 let lectores: Lector[] = [], para = '';
 async function prepara(idiomas: string[], n: number, avance?: (f: number) => void): Promise<Lector[]> {

@@ -9,6 +9,7 @@ import { MAPA, Paquete, at, colorDe, dentro, emu, geometria, hijo, hijos, leeTem
 import { graficoDe } from './grafico';
 import { simbolo } from './docx';
 import type { Hoja } from './tipos';
+import { LENG } from '../../nucleo/idioma';
 
 const NAT: Record<string, number> = { sans: 1.149, serif: 1.149, mono: 1.1328, carlito: 1.2207, caladea: 1.1724 };
 interface R { sz?: number; b?: boolean; i?: boolean; u?: string | null; st?: boolean; base?: number; cap?: string; spc?: number; f?: string; c?: string; hl?: string }
@@ -82,6 +83,6 @@ export async function pptxAPdf(datos: Uint8Array, o: OpPase = {}, avance: (f: nu
   try {
     P.doc = m.doc; const ns = P.hojas.map((_, i) => i).filter((i) => o.ocultas || !P.hojas[i].oculta || P.hojas.every((h) => h.oculta)), els = ns.map((i) => { const e = P.diapositiva(i); m.doc.body.append(e); return e; }); await Promise.all([...P.letras, 'carlito|0|0', 'carlito|1|0'].map((l) => { const [f, b, i] = l.split('|'); return m.doc.fonts.load(`${+i ? 'italic ' : ''}${+b ? 700 : 400} 16px "pl-${f}"`, 'AáЖΩ').catch(() => {}); })); await m.doc.fonts.ready; await esperaFotos(m.doc); const C = new Compositor(m), hojas: Hoja[] = [], marcas: { t: string; n: number; hoja: number; y: number }[] = [], anclas: Record<string, [number, number]> = {};
     for (const [k, e] of els.entries()) { if (senal?.aborted) throw new Cancelado(); C.vacia(); await C.lee(e); hojas.push({ ancho: P.W, alto: P.H, esc: 0.75, ops: C.ops }); anclas['d' + ns[k]] = [k, 0]; const x = P.p.xml(P.hojas[ns[k]].n)!, ti = dentro(x, 'sp').find((s) => /title/i.test(at(dentro(s, 'ph')[0], 'type') ?? '') && at(dentro(s, 'ph')[0], 'type') !== 'subTitle'), t = dentro(ti, 't').map((q) => q.textContent).join(' ').replace(/\s+/g, ' ').trim(); marcas.push({ t: t || `Diapositiva ${ns[k] + 1}`, n: 1, hoja: k, y: 0 }); avance(0.1 + (0.6 * (k + 1)) / els.length, `Diapositiva ${k + 1} de ${els.length}`); }
-    const tit = dentro(P.p.xml(P.p.porTipo('', 'core-properties')), 'title')[0]?.textContent?.trim(); return await motor((f) => avance(0.7 + 0.3 * f, 'Escribiendo el PDF')).imprimir({ hojas, fotos: C.fotos, titulo: tit && !/^PowerPoint Presentation$/i.test(tit) ? tit : o.titulo, idioma: 'es', marcas: marcas.length > 1 ? marcas : [], anclas });
+    const tit = dentro(P.p.xml(P.p.porTipo('', 'core-properties')), 'title')[0]?.textContent?.trim(); return await motor((f) => avance(0.7 + 0.3 * f, 'Escribiendo el PDF')).imprimir({ hojas, fotos: C.fotos, titulo: tit && !/^PowerPoint Presentation$/i.test(tit) ? tit : o.titulo, idioma: LENG, marcas: marcas.length > 1 ? marcas : [], anclas });
   } finally { m.cierra(); P.p.cierra(); }
 }

@@ -9,7 +9,8 @@ import { dura, lineal, type Onda, type Plan } from '../../sonido/tipos';
 import { Icono } from '../../ui/Icono';
 import { Cartas, Desliza, Grupo, Interruptor, Nota, Pliegue } from '../../ui/piezas';
 import { INI_F, MesaPista, PanelFormato, enteroDe, guardar, lote, mide, pistas, useCual, useMide, type OF } from './comun';
-const listo = (o: Onda | null | undefined) => (o?.lista ? o : null), signo = (v: number, u: string) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toLocaleString('es', { maximumFractionDigits: 1 })} ${u}`;
+import { LOCAL } from '../../nucleo/idioma';
+const listo = (o: Onda | null | undefined) => (o?.lista ? o : null), signo = (v: number, u: string) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toLocaleString(LOCAL, { maximumFractionDigits: 1 })} ${u}`;
 /** Una onda suelta como señal, para dibujar resultados. */
 const useSenal = (o: Onda | null | undefined) => { const s = useMemo(() => signal<Onda | null>(null), []); if (o && s.peek() !== o) queueMicrotask(() => { s.value = o; }); return o ? s : undefined; };
 
@@ -39,7 +40,7 @@ export const ruidoT: Taller<OR> = { fija: true, ini: () => ({ modo: 'voz', k: 90
 // ───────── Velocidad y tono
 interface OW extends OF { vel: number; tono: number; cinta: boolean }
 const planW = (d: Doc, op: OW): Plan => ({ ...enteroDe(d), vel: op.vel, ...(op.cinta ? { cinta: true } : { tono: op.tono }) });
-const veces = (v: number) => `${v.toLocaleString('es', { maximumFractionDigits: 2 })}×`;
+const veces = (v: number) => `${v.toLocaleString(LOCAL, { maximumFractionDigits: 2 })}×`;
 const MesaW = (p: Props<OW>) => { const { docs, op } = p, [d, pon] = useCual(docs), plan = useMemo(() => planW(d, op), [d, op.vel, op.tono, op.cinta]), ts = op.cinta ? 12 * Math.log2(op.vel) : op.tono; return <MesaPista p={p} d={d} pon={pon} plan={plan} antes rotulo={<><b>{veces(op.vel)}</b>{Math.abs(ts) > 0.05 && <> · {signo(ts, Math.abs(ts) === 1 ? 'semitono' : 'semitonos')}</>}</>} pie={(x) => `${minutos(infoYa(x)!.dur)} → ${minutos(dura(planW(x, op)))}`} />; };
 const PanelW = ({ docs, op, pon }: Props<OW>) => { const s = docs.reduce((a, d) => a + infoYa(d)!.dur, 0); return <><div class="grupo ahorro"><div class="ahorro-n"><b>{minutos(s / op.vel)}</b><span>en vez de {minutos(s)}</span></div></div>
   <Grupo><Desliza t="Velocidad" v={op.vel} min={0.5} max={3} paso={0.05} pon={(vel) => pon({ vel: Math.round(vel * 20) / 20 })} dice={veces} /><div class="fila junta fichas">{[0.75, 1, 1.25, 1.5, 2].map((v) => <button type="button" key={v} aria-pressed={op.vel === v} onClick={() => pon({ vel: v })}>{veces(v)}</button>)}</div></Grupo>

@@ -16,6 +16,7 @@ import { base, pdfDeBytes } from './comun';
 import { Idiomas, conTexto, mudas, useMudas } from './lectura';
 import '../estilos/util.css';
 import '../estilos/comparar.css';
+import { LOCAL } from '../nucleo/idioma';
 
 type Modo = 'texto' | 'imagen'; type Ver = 'dif' | 'a' | 'b';
 interface OCmp { modo: Modo; ver: Ver; mayus: boolean; signos: boolean; ocr: boolean; idiomas: string[]; paginas: null; sel: string | null; fuera: TipoCambio[]; res: Diferencias | null; img: { cs: Cambio[]; hechas: number; total: number } | null; va: string | null; mal: string | null; todas: boolean }
@@ -81,7 +82,7 @@ export const comparar: Taller<OCmp> = {
   async hace(docs, op, { avance }) {
     const cs = visibles(op), pares = await paresDe(docs, op), [ba, bb] = [await bytes(docs[0].datos), await bytes(docs[1].datos)], tipo = (c: Cambio, l: 'a' | 'b') => (c.tipo === 'cambiado' ? (l === 'a' ? 'quitado' : 'nuevo') : c.tipo), cuenta = new Map<TipoCambio, number>(); for (const c of cs) cuenta.set(c.tipo, (cuenta.get(c.tipo) ?? 0) + 1);
     const de = (l: 'a' | 'b', p: number) => cs.flatMap((c, i) => c[l].trozos.filter((t) => t.pag === p).map((t) => ({ n: i + 1, tipo: tipo(c, l), cajas: t.cajas }))), hojas = pares.map(([a, b]) => ({ a, b, ma: a ? de('a', a) : [], mb: b ? de('b', b) : [] })).filter((x) => op.todas || x.ma.length || x.mb.length);
-    const b = await motor((f, t) => avance(f, t)).informe(ba, bb, { titulo: 'Informe de cambios', antes: docs[0].nombre, despues: docs[1].nombre, fecha: new Date().toLocaleString('es', { dateStyle: 'long', timeStyle: 'short' }), colores: COLORES, cuentas: [...cuenta].map(([t, n]) => [NOMBRES[t][n === 1 ? 1 : 2], COLORES[t], n]), lista: cs.map((c, i) => ({ n: i + 1, tipo: NOMBRES[c.tipo][0], color: COLORES[c.tipo], antes: c.a.texto, despues: c.b.texto, pag: pagsDe(c) })), hojas });
+    const b = await motor((f, t) => avance(f, t)).informe(ba, bb, { titulo: 'Informe de cambios', antes: docs[0].nombre, despues: docs[1].nombre, fecha: new Date().toLocaleString(LOCAL, { dateStyle: 'long', timeStyle: 'short' }), colores: COLORES, cuentas: [...cuenta].map(([t, n]) => [NOMBRES[t][n === 1 ? 1 : 2], COLORES[t], n]), lista: cs.map((c, i) => ({ n: i + 1, tipo: NOMBRES[c.tipo][0], color: COLORES[c.tipo], antes: c.a.texto, despues: c.b.texto, pag: pagsDe(c) })), hojas });
     return { archivos: [pdfDeBytes(`${base(docs[1])}-cambios.pdf`, b)], titulo: cs.length ? `${plural(cs.length, 'cambio')} en el informe` : 'Las dos versiones son iguales' };
   },
 };

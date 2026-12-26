@@ -4,6 +4,7 @@ import { PDFArray, PDFDict, PDFDocument, PDFHexString, PDFName, PDFNumber, PDFRe
 import { N, aplica, fuente, legible, visual } from './base';
 import { Aviso } from '../nucleo/util';
 import type { Caja } from './pdfium';
+import { LOCAL } from '../nucleo/idioma';
 
 const { asn1, pki, util, pkcs12, md } = forge;
 type A1 = forge.asn1.Asn1;
@@ -88,7 +89,7 @@ export async function firmarDigital(b: Uint8Array, id: Identidad, op: OpFirma): 
 async function apariencia(d: PDFDocument, id: Identidad, op: OpFirma, w: number, h: number, giro: number, ahora: Date): Promise<PDFRef> {
   const aux = await PDFDocument.create(), p = aux.addPage([w, h]), f = await fuente(aux, 'sans'), n = await fuente(aux, 'sans', true), az = rgb(0.047, 0.125, 0.392);
   p.drawRectangle({ x: 0.5, y: 0.5, width: w - 1, height: h - 1, borderColor: az, borderWidth: 0.8, color: rgb(1, 1, 1) }); p.drawSvgPath('M0 0H11L0 11Z', { x: 0.5, y: h - 0.5, color: rgb(0.992, 0.427, 0.259) });
-  const ls: [string, boolean][] = [[id.nombre, true], ['Firmado digitalmente', false], [ahora.toLocaleString('es', { dateStyle: 'medium', timeStyle: 'short' }), false]]; if (op.motivo) ls.push(['Motivo: ' + op.motivo, false]); if (op.lugar) ls.push(['Lugar: ' + op.lugar, false]);
+  const ls: [string, boolean][] = [[id.nombre, true], ['Firmado digitalmente', false], [ahora.toLocaleString(LOCAL, { dateStyle: 'medium', timeStyle: 'short' }), false]]; if (op.motivo) ls.push(['Motivo: ' + op.motivo, false]); if (op.lugar) ls.push(['Lugar: ' + op.lugar, false]);
   const lh = Math.min(13, (h - 12) / ls.length), t0 = lh * 0.78; ls.forEach(([t, b], i) => { const fu = b ? n : f, x = legible(fu, t); let s = t0 * (b ? 1.08 : 1); while (s > 3 && fu.widthOfTextAtSize(x, s) > w - 24) s -= 0.25; p.drawText(x, { x: 14, y: h - 7 - lh * (i + 0.72), size: s, font: fu, color: az }); });
   const [e] = await d.embedPdf(await aux.save({ useObjectStreams: false }), [0]); await e.embed(); const x = d.context.lookup(e.ref) as any; if (giro) { const g = (giro * Math.PI) / 180, c = Math.round(Math.cos(g)), s = Math.round(Math.sin(g)); x.dict.set(N('Matrix'), d.context.obj([c, s, -s, c, giro === 90 ? h : giro === 180 ? w : 0, giro === 180 ? h : giro === 270 ? w : 0])); } return e.ref;
 }

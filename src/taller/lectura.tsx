@@ -44,4 +44,4 @@ export async function analiza(d: Doc, op: OLeer, avance: Contexto['avance'], sen
   const [{ abrirAnalisis }, { analizar }] = await Promise.all([import('../motor/maqueta/leer'), import('../motor/maqueta/analizar')]), pdf = await abrirAnalisis(datos);
   try { const M = await analizar(pdf, { paginas: op.paginas ?? undefined, senal, avance: (f) => avance(pre + (1 - pre) * f, 'Leyendo la maquetación') }); if (!M.paginas.length) throw new Aviso('No hay ninguna página elegida.'); return { M, mudas: m }; } catch (e) { if (senal.aborted) throw new Cancelado(); throw e; }
 }
-export const AvisoMudas = ({ n }: { n: number }) => <Nota icono="ojo">{plural(n, 'página es una foto', 'páginas son fotos')} del papel y se {n === 1 ? 'ha quedado' : 'han quedado'} como imagen. Activa «Reconocer el texto» para poder editarla{n === 1 ? '' : 's'}.</Nota>;
+export const AvisoMudas = ({ n }: { n: number }) => <Nota icono="ojo">{plural(n, 'página es una foto', 'páginas son fotos')} del papel y se {n === 1 ? 'ha quedado' : 'han quedado'} como imagen. Activa «Reconocer el texto» para poder {n === 1 ? 'editarla' : 'editarlas'}.</Nota>;

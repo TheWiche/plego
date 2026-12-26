@@ -1,10 +1,11 @@
 // Puerta al motor de escucha: lo descarga una sola vez y lo guarda en el dispositivo.
 import { Aviso, Cancelado } from '../nucleo/util';
 import type { Frase } from './oido-obrero';
+import { RAIZ } from '../nucleo/idioma';
 export type { Frase };
 export type Motor = 'base' | 'small';
 export const MOTORES: Record<Motor, { megas: number; cabezas: number; piezas: [string, number][] }> = { base: { megas: 78, cabezas: 8, piezas: [['encoder_model_quantized.onnx', 23201314], ['decoder_model_merged_quantized.onnx', 53693315], ['vocab.json', 1036584]] }, small: { megas: 250, cabezas: 12, piezas: [['encoder_model_quantized.onnx', 92326160], ['decoder_model_merged_quantized.onnx', 156750845], ['vocab.json', 1036584]] } };
-const ALMACEN = 'plego-oido', API = import.meta.env.BASE_URL + 'api/oido/', almacen = () => (typeof caches === 'undefined' ? null : caches.open(ALMACEN).catch(() => null));
+const ALMACEN = 'plego-oido', API = RAIZ + 'api/oido/', almacen = () => (typeof caches === 'undefined' ? null : caches.open(ALMACEN).catch(() => null));
 export async function tengo(m: Motor) { const s = await almacen(); if (!s) return false; for (const [f] of MOTORES[m].piezas) if (!(await s.match(API + m + '/' + f))) return false; return true; }
 export async function olvidaOido() { if (typeof caches !== 'undefined') await caches.delete(ALMACEN); cierra(); }
 async function trae(m: Motor, f: string, n: number, suma: (n: number) => void, senal?: AbortSignal) {
@@ -12,7 +13,7 @@ async function trae(m: Motor, f: string, n: number, suma: (n: number) => void, s
 }
 let w: Worker | null = null, n = 0, listo = '', reposo = 0; const xs = new Map<number, { ok: (v: any) => void; no: (e: Error) => void; av?: (f: number | null, x?: any) => void }>();
 function cierra(e: Error = new Cancelado()) { w?.terminate(); w = null; listo = ''; for (const p of xs.values()) p.no(e); xs.clear(); }
-const abre = () => { w = new Worker(new URL('./oido-obrero.ts', import.meta.url), { type: 'module', name: 'plego-oido' }); w.postMessage({ raiz: new URL(import.meta.env.BASE_URL, location.href).href }); w.onmessage = ({ data }) => { const p = xs.get(data.id); if (!p) return; if ('av' in data) return p.av?.(data.av, data.x); xs.delete(data.id); if ('e' in data) { console.warn(data.e); p.no(/memory|alloc|abort|out of bounds/i.test(data.e) ? new Aviso('A este dispositivo no le queda memoria para eso. Elige «Rápido» o corta la grabación en trozos.') : new Error(data.e)); } else p.ok(data.r); }; w.onerror = (e) => cierra(new Error(e.message || 'oido')); return w; };
+const abre = () => { w = new Worker(new URL('./oido-obrero.ts', import.meta.url), { type: 'module', name: 'plego-oido' }); w.postMessage({ raiz: new URL(RAIZ, location.href).href }); w.onmessage = ({ data }) => { const p = xs.get(data.id); if (!p) return; if ('av' in data) return p.av?.(data.av, data.x); xs.delete(data.id); if ('e' in data) { console.warn(data.e); p.no(/memory|alloc|abort|out of bounds/i.test(data.e) ? new Aviso('A este dispositivo no le queda memoria para eso. Elige «Rápido» o corta la grabación en trozos.') : new Error(data.e)); } else p.ok(data.r); }; w.onerror = (e) => cierra(new Error(e.message || 'oido')); return w; };
 const pide = (fn: string, a: unknown[], av?: (f: number | null, x?: any) => void, mueve: Transferable[] = []) => new Promise<any>((ok, no) => { const id = ++n; xs.set(id, { ok, no, av }); (w ?? abre()).postMessage({ id, fn, a }, mueve); });
 export async function transcribe(pcm: Float32Array, m: Motor, len: string | null, av: (f: number | null, t?: string) => void, frase: (f: Frase) => void, senal?: AbortSignal): Promise<{ frases: Frase[]; len: string }> {
   const c = () => cierra(); senal?.addEventListener('abort', c, { once: true }); clearTimeout(reposo); try {

@@ -1,5 +1,6 @@
 // Voz a texto en el dispositivo: red Whisper (OpenAI, MIT) con onnxruntime. Aquí van el espectro, la escucha por ventanas de 30 s y las marcas de tiempo.
 import '../nucleo/antiguos';
+import { LENG } from '../nucleo/idioma';
 type Av = (f: number | null, x?: unknown) => void;
 export interface Frase { a: number; b: number; t: string }
 export const LENGUAS = 'en zh de es ru ko fr ja pt tr pl ca nl ar sv it id hi fi vi he uk el ms cs ro da hu ta no th ur hr bg lt la mi ml cy sk te fa lv bn sr az sl kn et mk br eu is hy ne mn bs kk sq sw gl mr pa si km sn yo so af oc ka be tg sd gu am yi lo uz fo ht ps tk nn mt sa lb my bo tl mg as tt haw ln ha ba jw su'.split(' ');
@@ -41,7 +42,7 @@ const api = {
       const lim = Math.min(30, (total - i) / SR), t0 = i / SR; if (r.nada > 0.6 && r.media < -1) { i += Math.round(lim * SR); continue; }
       const o = r.out, tk = (x: number) => (x - T0) * 0.02, cortes: number[] = []; for (let j = 1; j < o.length; j++) if (o[j] >= T0 && o[j - 1] >= T0) cortes.push(j); let sigue = Math.round(lim * SR); const uno = o.length >= 2 && o.at(-1)! >= T0 && o.at(-2)! < T0; if (cortes.length) { const cs = uno ? [...cortes, o.length] : cortes; let p = 0; for (const c of cs) { const s = o.slice(p, c); da(t0 + tk(s[0]), t0 + tk(s.at(-1)!), s); p = c; } if (!uno) sigue = Math.round(tk(o[p - 1]) * SR); } else { const ms = o.filter((x) => x >= T0); da(t0 + (ms.length ? tk(ms[0]) : 0), t0 + (ms.length > 1 ? tk(ms.at(-1)!) : lim), o); }
       i += Math.max(SR, sigue || Math.round(lim * SR));
-    } return { frases: fr, len: L ?? 'es' };
+    } return { frases: fr, len: L ?? LENG };
   },
 };
 export type ApiOido = typeof api;

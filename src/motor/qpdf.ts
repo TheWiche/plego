@@ -1,8 +1,9 @@
 // qpdf 12 en WebAssembly. Cada llamada usa una instancia nueva: el binario se compila una sola vez.
 import crear from '@neslinesli93/qpdf-wasm';
 import { Aviso } from '../nucleo/util';
+import { RAIZ } from '../nucleo/idioma';
 
-const RUTA = import.meta.env.BASE_URL + 'vendor/qpdf.wasm';
+const RUTA = RAIZ + 'vendor/qpdf.wasm';
 let modulo: Promise<WebAssembly.Module> | null = null;
 const compilar = () => (modulo ??= fetch(RUTA).then(async (r) => WebAssembly.compile(await r.arrayBuffer())));
 // El paquete siempre vuelve a compilar su binario; aquí se le entrega el módulo ya compilado.

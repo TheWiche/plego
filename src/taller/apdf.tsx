@@ -21,6 +21,7 @@ import { base, pdfDeBytes } from './comun';
 import { inicioWeb, origen } from './direccion';
 export { traeWeb } from './direccion';
 import '../estilos/apdf.css';
+import { LOCAL } from '../nucleo/idioma';
 
 const MM = 72 / 25.4;
 export const PAPELES: Record<string, { ancho: number; alto: number }> = { a4: { ancho: 595.28, alto: 841.89 }, carta: { ancho: 612, alto: 792 }, legal: { ancho: 612, alto: 1008 }, a3: { ancho: 841.89, alto: 1190.55 }, a5: { ancho: 419.53, alto: 595.28 } };
@@ -43,7 +44,7 @@ export const fotos: Taller<OFoto> = {
   flujo: true, ini: () => ({ papel: 'a4', orientacion: 'auto', margen: 0, separar: false }), etiqueta: (d, op) => (op.separar && d.length > 1 ? `Crear ${d.length} PDF` : 'Crear PDF'),
   Mesa: ({ h, docs, op, cambia, anade }) => {
     const { caja, tecla } = useArrastre<HTMLDivElement>({ ids: docs.map((d) => d.id), activo: true, mueve: (ids, a) => cambia(recoloca(docs, ids, a)) }), orden = useRef(1);
-    return <>{docs.length > 1 && <div class="utiles"><span class="cuenta">{plural(docs.length, 'imagen', 'imágenes')}</span><button class="boton mesa chico" onClick={() => { const s = orden.current; orden.current = -s; cambia([...docs].sort((a, b) => s * a.nombre.localeCompare(b.nombre, 'es', { numeric: true }))); }}><Icono n="az" t={19} />Por nombre</button><button class="boton mesa chico" onClick={() => cambia([...docs].reverse())}>Invertir</button><button class="boton mesa chico" onClick={() => docs.forEach((d) => (d.giro.value += 90))}><Icono n="girad" t={19} />Girar todas</button></div>}
+    return <>{docs.length > 1 && <div class="utiles"><span class="cuenta">{plural(docs.length, 'imagen', 'imágenes')}</span><button class="boton mesa chico" onClick={() => { const s = orden.current; orden.current = -s; cambia([...docs].sort((a, b) => s * a.nombre.localeCompare(b.nombre, LOCAL, { numeric: true }))); }}><Icono n="az" t={19} />Por nombre</button><button class="boton mesa chico" onClick={() => cambia([...docs].reverse())}>Invertir</button><button class="boton mesa chico" onClick={() => docs.forEach((d) => (d.giro.value += 90))}><Icono n="girad" t={19} />Girar todas</button></div>}
       <div class="pila fotos" ref={caja}>{docs.map((d, i) => <article key={d.id} data-id={d.id} class="ficha movible" tabIndex={0} aria-label={`${d.nombre}, posición ${i + 1} de ${docs.length}. Alt y flechas para mover`} onKeyDown={(e) => tecla(e, d.id)}><div class="ficha-hoja"><Pagina d={d} op={op} />{docs.length > 1 && <span class="ficha-n">{i + 1}</span>}<div class="ficha-ac"><button class="redondo chico" aria-label={`Girar ${d.nombre}`} onClick={() => (d.giro.value += 90)}><Icono n="girad" t={19} /></button><button class="redondo chico" aria-label={`Quitar ${d.nombre}`} onClick={() => cambia(docs.filter((x) => x !== d))}><Icono n="x" t={19} /></button></div></div><b title={d.nombre}>{d.nombre}</b></article>)}
         <BotonArchivo acepta={h.acepta} varios alElegir={(fs) => { const x = criba(fs, h.acepta, true); if (x.length) anade(x); }} clase="ficha-mas"><Icono n="mas" t={30} /><span>Añadir más</span></BotonArchivo></div></>;
   },

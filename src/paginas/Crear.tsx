@@ -11,6 +11,7 @@ import Editor from '../crear/Editor';
 import { enlace, ir } from '../nucleo/ruta';
 import { Aviso } from '../nucleo/util';
 import { LineaHerramienta } from '../ui/Cabecera';
+import { Ayuda } from '../ui/Ayuda';
 import { Icono } from '../ui/Icono';
 import { avisar, confirmar } from '../ui/piezas';
 import { Escena } from '../escenas/Escena';
@@ -18,6 +19,7 @@ import '../estilos/herramienta.css';
 import '../estilos/visor.css';
 import '../estilos/util.css';
 import '../estilos/crear.css';
+import { LOCAL } from '../nucleo/idioma';
 /** Un proyecto abierto desde otra herramienta espera aquí mientras cambia la página. */
 let espera: Diseno | null = null;
 /** Lo guardado o, si aún no se ha tocado nada, lo que se abrió en esta pestaña. */
@@ -39,11 +41,11 @@ export default function Crear({ h }: { h: Herramienta }) {
         : <div class={`cr-rejilla ${FORMA[tipo] ?? ''}`} style={{ '--n': ps.length === 6 ? 3 : ps.length % 5 === 0 || ps.length === 9 ? 5 : 4 }}>{ps.map((p, i) => <button type="button" class="cr-plantilla" key={p.id} onClick={() => abre(nuevo(tipo, p.id))}><img src={enlace(`/plantillas/${tipo}-${p.id}.webp`)} alt="" loading={i < 4 ? 'eager' : 'lazy'} decoding="async" style={{ aspectRatio: prop(tipo, p.medida) }} /><b>{p.n}</b></button>)}</div>}
     </section>
     <section class="ancho triptico-s" aria-label="Cómo funciona"><ol class="triptico">{h.pasos.map((p, i) => <li key={i}><span>{i + 1}</span><p>{p}</p></li>)}</ol></section>
-    <section class="ancho entrada-mas"><div><h2>Bueno saberlo</h2><ul class="trucos">{h.consejos.map((x) => <li key={x}>{x}</li>)}</ul></div><div><h2>Suele venir después</h2><div class="entrada-luego">{h.luego.map((i) => <LineaHerramienta key={i} h={porId.get(i)!} />)}</div></div></section></main>;
+    <section class="ancho entrada-mas"><div><h2>Bueno saberlo</h2><ul class="trucos">{h.consejos.map((x) => <li key={x}>{x}</li>)}</ul></div><div><h2>Suele venir después</h2><div class="entrada-luego">{h.luego.map((i) => <LineaHerramienta key={i} h={porId.get(i)!} />)}</div></div></section><Ayuda h={h} /></main>;
 }
 const FORMA: Partial<Record<Tipo, string>> = { tarjeta: 'ancha', presentacion: 'ancha', certificado: 'ancha', historia: 'chica' };
 const prop = (t: Tipo, m?: string) => { const x = MEDIDAS.find((q) => q.id === (m ?? FICHAS[t].medida))!; return `${x.w} / ${x.h}`; };
 function Mio({ f, abre, recarga }: { f: Ficha; abre: () => void; recarga: () => void }) {
   const [u, ponU] = useState(''); useEffect(() => { if (!f.mini) { ponU(''); return; } const x = URL.createObjectURL(f.mini); ponU(x); return () => URL.revokeObjectURL(x); }, [f]); const dup = async () => { const id = crypto.randomUUID().slice(0, 13), n = (f.d.nombre || f.nombre || 'Diseño') + ' (copia)'; await guarda({ ...f, id, nombre: n, t: Date.now(), d: { ...f.d, id, nombre: n } }); recarga(); };
-  return <div class="cr-mio"><button type="button" class="cr-plantilla" onClick={abre}>{u ? <img src={u} alt="" style={{ aspectRatio: `${f.d.w} / ${f.d.h}` }} /> : <i class="cr-sin" style={{ aspectRatio: `${f.d.w} / ${f.d.h}` }} />}<b>{f.nombre || 'Sin nombre'}</b><small>{new Date(f.t).toLocaleDateString('es', { day: 'numeric', month: 'short' })}</small></button><div class="cr-mio-ac"><button type="button" class="redondo" aria-label={`Duplicar ${f.nombre}`} title="Duplicar" onClick={() => void dup()}><Icono n="copiar" t={18} /></button><button type="button" class="redondo" aria-label={`Borrar ${f.nombre}`} title="Borrar" onClick={async () => { if (await confirmar('¿Borrar este diseño?', `«${f.nombre || 'Sin nombre'}» se borrará de este dispositivo.`, 'Borrar')) { await borra(f.id); recarga(); } }}><Icono n="borrar" t={18} /></button></div></div>;
+  return <div class="cr-mio"><button type="button" class="cr-plantilla" onClick={abre}>{u ? <img src={u} alt="" style={{ aspectRatio: `${f.d.w} / ${f.d.h}` }} /> : <i class="cr-sin" style={{ aspectRatio: `${f.d.w} / ${f.d.h}` }} />}<b>{f.nombre || 'Sin nombre'}</b><small>{new Date(f.t).toLocaleDateString(LOCAL, { day: 'numeric', month: 'short' })}</small></button><div class="cr-mio-ac"><button type="button" class="redondo" aria-label={`Duplicar ${f.nombre}`} title="Duplicar" onClick={() => void dup()}><Icono n="copiar" t={18} /></button><button type="button" class="redondo" aria-label={`Borrar ${f.nombre}`} title="Borrar" onClick={async () => { if (await confirmar('¿Borrar este diseño?', `«${f.nombre || 'Sin nombre'}» se borrará de este dispositivo.`, 'Borrar')) { await borra(f.id); recarga(); } }}><Icono n="borrar" t={18} /></button></div></div>;
 }

@@ -1,15 +1,16 @@
+import { LOCAL } from './idioma';
 export const espera = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 /** Cede el hilo para que la interfaz siga respondiendo. */
 export const respira = () => new Promise<void>((r) => { const c = new MessageChannel(); c.port1.onmessage = () => r(); c.port2.postMessage(0); });
 export const uid = () => Math.random().toString(36).slice(2, 10);
 export const acota = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
-export const plural = (n: number, uno: string, varios = uno + 's') => `${n.toLocaleString('es')} ${n === 1 ? uno : varios}`;
+export const plural = (n: number, uno: string, varios = uno + 's') => `${n.toLocaleString(LOCAL)} ${n === 1 ? uno : varios}`;
 
 export function peso(b: number) {
   if (b < 1000) return `${b} B`;
   const u = ['kB', 'MB', 'GB']; let i = -1;
   do { b /= 1000; i++; } while (b >= 1000 && i < 2);
-  return `${b.toLocaleString('es', { maximumFractionDigits: b < 10 ? 1 : 0 })} ${u[i]}`;
+  return `${b.toLocaleString(LOCAL, { maximumFractionDigits: b < 10 ? 1 : 0 })} ${u[i]}`;
 }
 export const sinExt = (n: string) => n.replace(/\.[^.]+$/, '');
 export const nombreCon = (n: string, sufijo: string, ext = 'pdf') => `${sinExt(n)}${sufijo ? '-' + sufijo : ''}.${ext}`;

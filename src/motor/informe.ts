@@ -2,6 +2,7 @@
 import { BlendMode, type PDFFont, type PDFPage } from '@cantoo/pdf-lib';
 import { PDFDocument, cargar, color3, fuente, guardar, inversa, legible, visual } from './base';
 import type { Caja } from './pdfium';
+import { LENG } from '../nucleo/idioma';
 export interface MarcaInforme { n: number; tipo: string; cajas: Caja[] }
 export interface HojaInforme { a: number; b: number; ma: MarcaInforme[]; mb: MarcaInforme[] }
 export interface DatosInforme { titulo: string; antes: string; despues: string; fecha: string; cuentas: [string, string, number][]; lista: { n: number; tipo: string; color: string; antes: string; despues: string; pag: string }[]; hojas: HojaInforme[]; colores: Record<string, string> }
@@ -14,7 +15,7 @@ export async function enfrenta(a: Uint8Array, b: Uint8Array): Promise<Uint8Array
   const d = await PDFDocument.create(), A = await embebe(d, a), B = await embebe(d, b), n = (await cargar(a)).getPageCount(); for (let i = 1; i <= n; i++) { const x = A.get(i), y = B.get(i), w = x?.w ?? y?.w ?? 595, w2 = y?.w ?? w, h = Math.max(x?.h ?? 0, y?.h ?? 0) || 842, p = d.addPage([w + w2, h]); if (x) p.drawPage(x.e, { x: 0, y: h - x.h, xScale: 1, yScale: 1 }); if (y) p.drawPage(y.e, { x: w, y: h - y.h, xScale: 1, yScale: 1 }); p.drawLine({ start: { x: w, y: 0 }, end: { x: w, y: h }, thickness: 0.6, color: color3('#b9c1da') }); } return guardar(d);
 }
 export async function informeCambios(ba: Uint8Array, bb: Uint8Array, I: DatosInforme, avance: (f: number, t?: string) => void): Promise<Uint8Array> {
-  const d = await PDFDocument.create(), f = await fuente(d, 'sans'), n = await fuente(d, 'sans', true), W = 595.28, H = 841.89, M = 50, tinta = color3('#0c2064'), suave = color3('#5b678f'); d.setTitle(I.titulo); d.setLanguage('es');
+  const d = await PDFDocument.create(), f = await fuente(d, 'sans'), n = await fuente(d, 'sans', true), W = 595.28, H = 841.89, M = 50, tinta = color3('#0c2064'), suave = color3('#5b678f'); d.setTitle(I.titulo); d.setLanguage(LENG);
   const parte = (t: string, l: PDFFont, s: number, w: number, max = 99) => { const o: string[] = []; let u = ''; for (let q of legible(l, t).split(/\s+/)) { while (l.widthOfTextAtSize(q, s) > w) { let k = q.length - 1; while (k > 1 && l.widthOfTextAtSize(q.slice(0, k), s) > w) k--; if (u) o.push(u); u = ''; o.push(q.slice(0, k)); q = q.slice(k); } const v = u ? u + ' ' + q : q; if (l.widthOfTextAtSize(v, s) > w) { o.push(u); u = q; } else u = v; } if (u) o.push(u); if (o.length > max) { o.length = max; let z = o[max - 1]; while (z && l.widthOfTextAtSize(z + '…', s) > w) z = z.slice(0, -1); o[max - 1] = z.trimEnd() + '…'; } return o; };
   let p!: PDFPage, y = 0; const nueva = () => { p = d.addPage([W, H]); y = H - M; }; nueva(); const pon = (t: string, x: number, s: number, l = f, c = tinta) => p.drawText(legible(l, t), { x, y, size: s, font: l, color: c });
   y -= 18; for (const t of parte(I.titulo, n, 22, W - 2 * M)) { pon(t, M, 22, n); y -= 28; } y -= 2; for (const [k, v] of [['Antes', I.antes], ['Después', I.despues], ['Fecha', I.fecha]]) { pon(k, M, 10.5, n, suave); for (const t of parte(v, f, 10.5, W - 2 * M - 62, 2)) { pon(t, M + 62, 10.5); y -= 15; } } y -= 12;

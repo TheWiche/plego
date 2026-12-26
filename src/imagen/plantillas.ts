@@ -1,4 +1,5 @@
 // Plantillas de meme de Plego: escenas dibujadas con Hojita, la mascota, y tres obras de dominio público.
+import { RAIZ } from '../nucleo/idioma';
 export interface Hueco { x: number; y: number; w: number; h: number; t: string; /** letra negra sin contorno, para zonas claras */ c?: 1; a?: 'izq' | 'centro' }
 export interface Plantilla { id: string; t: string; w: number; h: number; svg?: string; foto?: string; hs: Hueco[] }
 const A = '#0c2064', C = '#ff5e33', M = '#ffc53d', S = '#4fb4f5', V = '#2fc6a0', R = '#ff8fb1', L = '#a594ff', B = '#fff';
@@ -21,4 +22,4 @@ export const PLANTILLAS: Plantilla[] = [
   { id: 'familia', t: 'Reunión familiar', w: 1000, h: 843, foto: 'familia.jpg', hs: [{ x: 30, y: 20, w: 940, h: 140, t: 'Cuando alguien enseña a la abuela' }, { x: 30, y: 690, w: 940, h: 130, t: 'a hacer grupos' }] },
   { id: 'trigal', t: 'Trigal con texto', w: 1000, h: 796, foto: 'trigal.jpg', hs: [{ x: 60, y: 40, w: 880, h: 200, t: 'Salí a que me diera el aire' }, { x: 60, y: 560, w: 880, h: 170, t: 'Me dio' }] },
 ];
-export const urlPlantilla = (q: Plantilla) => (q.foto ? `${import.meta.env.BASE_URL}ejemplos/${q.foto}` : `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${q.w} ${q.h}" width="${q.w}" height="${q.h}">${q.svg}</svg>`)}`);
+export const urlPlantilla = (q: Plantilla) => (q.foto ? `${RAIZ}ejemplos/${q.foto}` : `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${q.w} ${q.h}" width="${q.w}" height="${q.h}">${q.svg}</svg>`)}`);

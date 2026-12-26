@@ -1,4 +1,5 @@
 // Flujos: hojas unidas por un hilo. Se montan una vez y se repiten soltando archivos.
+import { MUESTRAS } from 'virtual:idiomas';
 import { signal } from '@preact/signals';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { CATEGORIAS, HERRAMIENTAS, porId } from '../herramientas/catalogo';
@@ -20,8 +21,9 @@ import { Icono } from '../ui/Icono';
 import '../estilos/herramienta.css';
 import '../estilos/visor.css';
 import '../estilos/flujos.css';
+import { RAIZ } from '../nucleo/idioma';
 /** Documento de muestra para que los ajustes de cada paso tengan sobre qué trabajar. */
-let muestra: Promise<Doc[]> | null = null; const trae = () => (muestra ??= fetch(import.meta.env.BASE_URL + 'ejemplos/guia.pdf').then((r) => (r.ok ? r.blob() : Promise.reject(new Error('muestra')))).then((b) => abrir(b, 'muestra.pdf')).then((d) => [{ ...d, peso: 4e6, paginas: signal(9999) }]).catch((e) => { muestra = null; throw e; }));
+let muestra: Promise<Doc[]> | null = null; const trae = () => (muestra ??= fetch((MUESTRAS.includes('guia.pdf') ? import.meta.env.BASE_URL : RAIZ) + 'ejemplos/guia.pdf').then((r) => (r.ok ? r.blob() : Promise.reject(new Error('muestra')))).then((b) => abrir(b, 'muestra.pdf')).then((d) => [{ ...d, peso: 4e6, paginas: signal(9999) }]).catch((e) => { muestra = null; throw e; }));
 const lee = () => guardado.lee<Flujo[]>('flujos', []).filter((f) => f?.pasos?.every((p) => PASOS[p.h]));
 function Ficha({ p, i, n, abre, abierto, cambia, quita, mueve, docs, va }: { p: Paso; i: number; n: number; abierto: boolean; abre: () => void; cambia: (op: any) => void; quita: () => void; mueve: (d: number) => void; docs: Doc[]; va: '' | 'va' | 'ya' }) {
   const h = porId.get(p.h)!, d = PASOS[p.h], [t, pon] = useState<Taller | null>(null); useEffect(() => { let v = true; TALLERES[p.h]().then((m) => v && pon(m.default)); return () => { v = false; }; }, [p.h]); const Panel = d.Panel ?? (d.ini ? undefined : t?.Panel), falta = t && docs.length ? faltaPaso(p, t, docs) : null;

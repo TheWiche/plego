@@ -1,9 +1,10 @@
 // Fotos de los diseños: las de muestra vienen con Plego; las propias, del dispositivo.
 import { signal } from '@preact/signals';
 import { guardaFoto, leeFoto } from './guardado';
+import { RAIZ } from '../nucleo/idioma';
 export const fotoLista = signal(0); const mapas = new Map<string, ImageBitmap>(), van = new Map<string, Promise<ImageBitmap>>(), blobs = new Map<string, Blob>();
 export const esMuestra = (id: string) => id.startsWith('ej:');
-export async function blobDe(id: string): Promise<Blob> { const g = blobs.get(id); if (g) return g; if (esMuestra(id)) { const r = await fetch(import.meta.env.BASE_URL + 'ejemplos/' + id.slice(3)); if (!r.ok) throw new Error('foto'); return r.blob(); } const b = await leeFoto(id); if (!b) throw new Error('foto'); return b; }
+export async function blobDe(id: string): Promise<Blob> { const g = blobs.get(id); if (g) return g; if (esMuestra(id)) { const r = await fetch(RAIZ + 'ejemplos/' + id.slice(3)); if (!r.ok) throw new Error('foto'); return r.blob(); } const b = await leeFoto(id); if (!b) throw new Error('foto'); return b; }
 async function mapa(b: Blob): Promise<ImageBitmap> { if (!/svg/.test(b.type)) return createImageBitmap(b, { imageOrientation: 'from-image' }); const u = URL.createObjectURL(b), i = new Image(); try { i.src = u; await i.decode(); const c = document.createElement('canvas'), k = 1400 / Math.max(i.naturalWidth || 1000, i.naturalHeight || 1000); c.width = (i.naturalWidth || 1000) * k; c.height = (i.naturalHeight || 1000) * k; c.getContext('2d')!.drawImage(i, 0, 0, c.width, c.height); return await createImageBitmap(c); } finally { URL.revokeObjectURL(u); } }
 export function pideFoto(id: string): Promise<ImageBitmap> { let p = van.get(id); if (!p) { p = blobDe(id).then(mapa).then((m) => { mapas.set(id, m); fotoLista.value++; return m; }); van.set(id, p); p.catch(() => setTimeout(() => van.delete(id), 4000)); } return p; }
 /** La foto si ya está; si no, la pide y avisa al llegar. */

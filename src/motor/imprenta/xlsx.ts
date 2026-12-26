@@ -10,6 +10,7 @@ import { graficoDe } from './grafico';
 import { decodifica } from './texto';
 import { calcula, type V } from './formulas';
 import type { Hoja, Marca, Op } from './tipos';
+import { LENG } from '../../nucleo/idioma';
 
 interface Fu { f: Familia; tam: number; b: boolean; i: boolean; u: boolean; s: boolean; c: string; va?: string }
 interface Lin { g: number; c: string; d?: number[]; doble?: boolean }
@@ -78,7 +79,7 @@ export async function xlsxAPdf(datos: Uint8Array, o: OpHoja = {}, avance: (f: nu
   const csv = /^(csv|tsv|txt)$/.test(o.ext ?? ''), L = csv ? null : new Libro(datos); await L?.p.raras(); let hs = L ? L.hojas : [hojaCsv(datos, o.titulo ?? 'Datos')]; if (o.hojas === 'activa' && L) hs = hs.filter((h) => (h as any).i === L.activa); if (!hs.length) throw new Aviso('Este libro no tiene hojas visibles.'); avance(0.1, 'Leyendo las hojas'); const m = await abreMarco('<!doctype html><html><head><style>body{margin:0}</style></head><body></body></html>', 1600);
   try {
     if (L) L.doc = m.doc; const us = new Set(['carlito|0|0', 'carlito|1|0']); for (const h of hs) for (const f of h.ce.values()) for (const c of f.values()) { if (c.v === null) continue; for (const q of [c.e.fu, ...(c.rico ?? []).map((r) => r.f)]) if (q) us.add(`${q.f}|${+q.b}|${+q.i}`); } await Promise.all([...us].map((l) => { const [f, b, i] = l.split('|'); return m.doc.fonts.load(`${+i ? 'italic ' : ''}${+b ? 700 : 400} 16px "pl-${f}"`, 'AáЖΩ').catch(() => {}); }));
-    const C = new Compositor(m), hojas: Hoja[] = [], marcas: Marca[] = []; for (const [i, h] of hs.entries()) { if (senal?.aborted) throw new Cancelado(); const ps = await pinta(h, C, m, o, L); if (!ps.length) continue; if (hs.length > 1) marcas.push({ t: h.n, n: 1, hoja: hojas.length, y: 0 }); hojas.push(...ps); avance(0.1 + (0.6 * (i + 1)) / hs.length, h.n); await respira(); } if (!hojas.length) throw new Aviso('Las hojas de este libro están vacías.'); const tit = L ? dentro(L.p.xml(L.p.porTipo('', 'core-properties')), 'title')[0]?.textContent?.trim() : ''; return await motor((f) => avance(0.7 + 0.3 * f, 'Escribiendo el PDF')).imprimir({ hojas, fotos: C.fotos, titulo: tit || o.titulo, idioma: 'es', marcas });
+    const C = new Compositor(m), hojas: Hoja[] = [], marcas: Marca[] = []; for (const [i, h] of hs.entries()) { if (senal?.aborted) throw new Cancelado(); const ps = await pinta(h, C, m, o, L); if (!ps.length) continue; if (hs.length > 1) marcas.push({ t: h.n, n: 1, hoja: hojas.length, y: 0 }); hojas.push(...ps); avance(0.1 + (0.6 * (i + 1)) / hs.length, h.n); await respira(); } if (!hojas.length) throw new Aviso('Las hojas de este libro están vacías.'); const tit = L ? dentro(L.p.xml(L.p.porTipo('', 'core-properties')), 'title')[0]?.textContent?.trim() : ''; return await motor((f) => avance(0.7 + 0.3 * f, 'Escribiendo el PDF')).imprimir({ hojas, fotos: C.fotos, titulo: tit || o.titulo, idioma: LENG, marcas });
   } finally { m.cierra(); L?.p.cierra(); }
 }
 const TABLA_CLARA = (e: string) => /Light/.test(e);

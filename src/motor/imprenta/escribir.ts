@@ -4,6 +4,7 @@ import { N, fuente, guardar, type Familia } from '../base';
 import { fuenteInvisible } from '../capa';
 import { escribirMarcadores, type Marcador } from '../marcadores';
 import type { Impresion, Op } from './tipos';
+import { LENG } from '../../nucleo/idioma';
 
 const f3 = (v: number) => { const r = Math.round(v * 1000) / 1000; return Number.isFinite(r) ? String(r) : '0'; }, K = 0.5522847;
 const rgb = (h: string) => { const v = parseInt(h.slice(1), 16); return `${f3((v >> 16) / 255)} ${f3(((v >> 8) & 255) / 255)} ${f3((v & 255) / 255)}`; };
@@ -19,7 +20,7 @@ function trazo(d: string, x: number, y: number, w: number, h: number) {
 class Letra { m = new Map<string, { h: string; a: number }>(); hay: Set<number>; clave = ''; constructor(public f: PDFFont) { this.hay = new Set(f.getCharacterSet()); } de(c: string) { let g = this.m.get(c); if (!g) { g = { h: this.f.encodeText(c).asString(), a: this.f.widthOfTextAtSize(c, 1000) }; this.m.set(c, g); } return g; } sabe(s: string) { for (const c of s) if (!this.hay.has(c.codePointAt(0)!)) return false; return !/[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufeff]/.test(s); } }
 
 export async function imprimir(I: Impresion, avance: (f: number, t?: string) => void = () => {}): Promise<Uint8Array> {
-  const d = await PDFDocument.create(), c = d.context, letras = new Map<string, Letra>(), fotos: (PDFImage | null | undefined)[] = [], gs = new Map<string, PDFRef>(), ps = I.hojas.map((h) => d.addPage([h.ancho * h.esc, h.alto * h.esc])); d.setProducer('Plego'); d.setCreator('Plego'); if (I.titulo) d.setTitle(I.titulo, { showInWindowTitleBar: true }); d.setLanguage(I.idioma ?? 'es');
+  const d = await PDFDocument.create(), c = d.context, letras = new Map<string, Letra>(), fotos: (PDFImage | null | undefined)[] = [], gs = new Map<string, PDFRef>(), ps = I.hojas.map((h) => d.addPage([h.ancho * h.esc, h.alto * h.esc])); d.setProducer('Plego'); d.setCreator('Plego'); if (I.titulo) d.setTitle(I.titulo, { showInWindowTitleBar: true }); d.setLanguage(I.idioma ?? LENG);
   const letra = async (f: Familia, b: boolean, i: boolean) => { const k = `${f}${+b}${+i}`; let l = letras.get(k); if (!l) { l = new Letra(await fuente(d, f, b, i, true)); l.clave = 'F' + letras.size; letras.set(k, l); } return l; };
   const invisible = () => fuenteInvisible(d), pinta: Record<string, Promise<PDFImage>> = {};
   for (let q = 0; q < I.hojas.length; q++) {

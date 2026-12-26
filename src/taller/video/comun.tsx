@@ -1,4 +1,5 @@
 // Lo que comparten las herramientas de vídeo: la mesa con su pantalla y su tira de película, el formato de salida y el trabajo en lote.
+import { enNombre } from '../../nucleo/idioma';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { Doc } from '../../nucleo/documento';
@@ -20,7 +21,7 @@ export const videos = (n: number) => plural(n, 'vídeo');
 export const propioL = (i: InfoV): Lienzo => ({ w: par(i.w), h: par(i.h) });
 /** El vídeo entero, tal cual. */
 export const enteroV = (d: Doc, L?: Partial<Lienzo>): PlanV => { const i = infoV(d), partes = [{ d: d.id, a: 0, b: i.dur }]; return { partes, lienzo: { ...propioL(i), ...L }, sonido: tieneSonido(d) ? { partes } : null }; };
-export const aVideo = (d: Doc | string, b: Blob, sufijo: string, ext: string): Archivo => ({ nombre: `${sinExt(typeof d === 'string' ? d : d.nombre)}${sufijo ? '-' + sufijo : ''}.${ext}`, datos: b });
+export const aVideo = (d: Doc | string, b: Blob, sufijo: string, ext: string): Archivo => ({ nombre: `${sinExt(typeof d === 'string' ? d : d.nombre)}${sufijo ? '-' + enNombre(sufijo) : ''}.${ext}`, datos: b });
 
 // ───────── Formato de salida
 export interface OV { f: 'mp4' | 'webm' | 'mov'; cal: number }

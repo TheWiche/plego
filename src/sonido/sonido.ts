@@ -4,9 +4,10 @@ import type { Doc } from '../nucleo/documento';
 import { Aviso, Cancelado } from '../nucleo/util';
 import type { ApiSonido, Origen } from './obrero';
 import { PASOS, cuandoSuena, dondeSuena, dura, type Info, type Onda, type Plan } from './tipos';
+import { RAIZ, decimal } from '../nucleo/idioma';
 type Av = (f: number | null, x?: any) => void;
 type Cliente = { [K in keyof ApiSonido]: ApiSonido[K] extends (...a: [...infer A, any]) => infer R ? (...a: A) => R : never };
-const nuevo = () => { const w = new Worker(new URL('./obrero.ts', import.meta.url), { type: 'module', name: 'plego-sonido' }); w.postMessage({ raiz: new URL(import.meta.env.BASE_URL, location.href).href }); return w; };
+const nuevo = () => { const w = new Worker(new URL('./obrero.ts', import.meta.url), { type: 'module', name: 'plego-sonido' }); w.postMessage({ raiz: new URL(RAIZ, location.href).href }); return w; };
 const queja = (e: string, nombre?: string): Error => { const q = nombre ? `«${nombre}»` : 'Ese archivo'; return /^mudo/.test(e) ? new Aviso(`${q} no tiene sonido.`) : /^(formato|codec)/.test(e) ? new Aviso(`${q} usa un formato de sonido que Plego no sabe leer.`) : /vacio/.test(e) ? new Aviso(`${q} no tiene ningún sonido dentro.`) : /memory|alloc|array buffer|invalid array length/i.test(e) ? new Aviso('A este dispositivo no le queda memoria para un audio tan largo. Prueba a cortarlo antes en trozos.') : /import|fetch|load/i.test(e) ? new Aviso('No se ha podido cargar una pieza de Plego. Comprueba tu conexión e inténtalo otra vez.') : new Error(e); };
 export class Hilo {
   w: Worker; n = 0; xs = new Map<number, { ok: (v: any) => void; no: (e: Error) => void; av?: Av }>();
@@ -55,4 +56,4 @@ export function suenaPlan(plan: Plan, os: Origen[], t0: number, op: { hasta?: nu
 /** Traslada el instante que suena a otro plan distinto, para cambiar ajustes sin perder el sitio. */
 export const alMismoSitio = (de: Plan, a: Plan, t: number) => { if (!de.partes.length || !a.partes.length) return 0; const p = dondeSuena(de, t); return Math.min(cuandoSuena(a, de.partes[p.i].d, p.t), dura(a)); };
 export const sonando = computed(() => toca.suena.value);
-export const minutos = (s: number, dec = false) => { s = Math.max(0, s); if (dec) s = Math.round(s * 10) / 10; const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = dec ? (Math.floor((s % 60) * 10 + 1e-6) / 10).toFixed(1).replace('.', ',') : String(Math.floor(s % 60)); return `${h ? h + ':' : ''}${h ? String(m).padStart(2, '0') : m}:${x.padStart(dec ? 4 : 2, '0')}`; };
+export const minutos = (s: number, dec = false) => { s = Math.max(0, s); if (dec) s = Math.round(s * 10) / 10; const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = dec ? decimal((Math.floor((s % 60) * 10 + 1e-6) / 10).toFixed(1)) : String(Math.floor(s % 60)); return `${h ? h + ':' : ''}${h ? String(m).padStart(2, '0') : m}:${x.padStart(dec ? 4 : 2, '0')}`; };

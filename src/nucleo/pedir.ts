@@ -14,4 +14,4 @@ export async function recibe(id: string, k: string): Promise<Peticion> { const r
 export async function devuelve(p: Peticion, b: Blob) { await va(`${p.id}/firmado`, { method: 'PUT', headers: { 'x-llave': await permiso(p.k), 'content-type': 'application/octet-stream' }, body: await cierra(p.k, 'firmado', b, { nombre: p.nombre, tipo: 'application/pdf' }) }); }
 export const estado = async (p: Pedida) => (await (await va(`${p.id}/estado`, { headers: { 'x-llave': p.dueno } })).json()) as { firmado: number | null; caduca: number };
 export async function recoge(p: Pedida): Promise<Blob> { const r = await va(`${p.id}/firmado`, { headers: { 'x-llave': p.dueno } }); return (await abreSobre(p.k, 'firmado', new Uint8Array(await r.arrayBuffer()))).datos; }
-export async function anula(p: Pedida) { await va(p.id, { method: 'DELETE', headers: { 'x-llave': p.dueno } }).catch((e) => { if (!/caducado/.test(e.message)) throw e; }); pedidas.quita(p.id); }
+export async function anula(p: Pedida) { await va(p.id, { method: 'DELETE', headers: { 'x-llave': p.dueno } }).catch((e) => { if (!/caducado|expired/.test(e.message)) throw e; }); pedidas.quita(p.id); }

@@ -1,4 +1,5 @@
 // Lo que se sabe de una imagen abierta y el camino común: abrir → tratar → guardar.
+import { enNombre } from '../nucleo/idioma';
 import { extension } from '../herramientas/catalogo';
 import { bytes, type Doc } from '../nucleo/documento';
 import { aMapa } from '../nucleo/fotos';
@@ -59,6 +60,6 @@ async function svg(d: Doc, i: Info, c: Cambio, g: Guardar): Promise<Lista> {
 }
 export async function aligeraSvg(s: string, q: number): Promise<string> { const { optimize } = (await import('svgo/browser')) as any, p = q >= 80 ? 3 : q >= 50 ? 2 : 1; try { const r = optimize(s, { multipass: true, floatPrecision: p, plugins: [{ name: 'preset-default', params: { overrides: { convertPathData: { floatPrecision: p }, cleanupNumericValues: { floatPrecision: p }, cleanupIds: { minify: true } } } }, 'removeXMLNS'].slice(0, 1) }).data as string; return r.length < s.length ? r : s; } catch { return s; } }
 export const base = (d: Doc) => sinExt(d.nombre);
-export const aArchivo = (d: Doc, l: Lista, sufijo = ''): Archivo => archivo(`${base(d)}${sufijo ? '-' + sufijo : ''}.${l.ext === 'jpg' && /\.jpeg$/i.test(d.nombre) ? 'jpeg' : l.ext}`, l.blob);
+export const aArchivo = (d: Doc, l: Lista, sufijo = ''): Archivo => archivo(`${base(d)}${sufijo ? '-' + enNombre(sufijo) : ''}.${l.ext === 'jpg' && /\.jpeg$/i.test(d.nombre) ? 'jpeg' : l.ext}`, l.blob);
 /** Guarda unos píxeles ya hechos con el formato pedido. */
 export async function guardaPixeles(c: Cuadro, f: Exclude<Formato, 'svg'>, q: number, senal?: AbortSignal, fondo = '#ffffff'): Promise<Lista> { const r = await hilo(undefined, senal).codifica(c, {}, { f, q, fondo: hexRgb(fondo) }); return { blob: new Blob([r.b as BlobPart], { type: MIME[f] }), ext: f, w: r.w, h: r.h, q: r.q }; }
