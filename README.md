@@ -71,7 +71,7 @@ npm run deploy    # Cloudflare Workers, con wrangler
 
 O enlazando el repositorio en Cloudflare (Workers y Pages → Crear → Importar un repositorio), para que cada cambio se publique solo: nombre `plego`, orden de compilación `npm run build` y orden de despliegue `npx wrangler deploy`.
 
-Con `PLEGO_URL=https://midominio.example` al compilar se añaden el mapa del sitio y las direcciones canónicas; con `PLEGO_BASE=/carpeta/`, se publica dentro de una carpeta.
+El servidor completa solo las direcciones del mapa del sitio y de la imagen que sale al compartir, sea cual sea el dominio. En un alojamiento sin él, compila con `PLEGO_URL=https://midominio.example`. Con `PLEGO_BASE=/carpeta/`, se publica dentro de una carpeta.
 
 También sirve cualquier alojamiento estático con el contenido de `dist`. Sin el servidor no están disponibles abrir una dirección web, conectar el móvil con el ordenador, pedir una firma a distancia ni descargar idiomas nuevos para traducir. Lo demás funciona igual.
 

@@ -41,6 +41,13 @@ async function api(r: Request, env: Env, u: URL): Promise<Response> {
   }
   return json({ error: 'No existe.' }, 404);
 }
+/** Al compartir un enlace, WhatsApp y las redes piden la dirección completa de la imagen: se añade aquí, sea cual sea el dominio. */
+async function pagina(r: Request, env: Env, u: URL): Promise<Response> {
+  const x = await env.ASSETS.fetch(r), casa = (/^(localhost|127\.)/.test(u.hostname) ? u.protocol : 'https:') + '//' + u.host, t = x.headers.get('content-type') ?? ''; if (!x.body) return x;
+  if (/\/(sitemap\.xml|robots\.txt)$/.test(u.pathname) && x.ok) return new Response((await x.text()).replace(/(<loc>|Sitemap: )\//g, `$1${casa}/`), { headers: { ...CAB, 'content-type': t } });
+  if (!/html/.test(t)) return x; const pon = (a: string) => ({ element(e: Element) { const v = e.getAttribute(a); if (v?.startsWith('/')) e.setAttribute(a, casa + v); } });
+  return new HTMLRewriter().on('meta[property="og:url"], meta[property="og:image"]', pon('content')).on('link[rel="canonical"]', pon('href')).transform(x);
+}
 export default {
-  async fetch(r, env) { const u = new URL(r.url); if (!u.pathname.startsWith('/api/')) return env.ASSETS.fetch(r); try { return await api(r, env, u); } catch (e) { if (e instanceof Fallo) return json({ error: e.message }, e.codigo); console.error(e instanceof Error ? e.message : 'fallo'); return json({ error: 'El servidor no ha podido hacerlo. Prueba otra vez.' }, 500); } },
+  async fetch(r, env) { const u = new URL(r.url); if (!u.pathname.startsWith('/api/')) return pagina(r, env, u); try { return await api(r, env, u); } catch (e) { if (e instanceof Fallo) return json({ error: e.message }, e.codigo); console.error(e instanceof Error ? e.message : 'fallo'); return json({ error: 'El servidor no ha podido hacerlo. Prueba otra vez.' }, 500); } },
 } satisfies ExportedHandler<Env>;
