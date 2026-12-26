@@ -48,8 +48,11 @@ const fuentes = {
   carlito: ['400Regular', '700Bold', '400Regular_Italic', '700Bold_Italic'],
   caladea: ['400Regular', '700Bold', '400Regular_Italic', '700Bold_Italic'],
   anton: ['400Regular'], bangers: ['400Regular'], caveat: ['600SemiBold'], 'dancing-script': ['600SemiBold'], sacramento: ['400Regular'], 'homemade-apple': ['400Regular'],
+  // Plego Crear
+  'playfair-display': ['400Regular', '700Bold', '400Regular_Italic'], 'cormorant-garamond': ['500Medium', '700Bold', '500Medium_Italic'], 'eb-garamond': ['400Regular', '700Bold', '400Regular_Italic'], lora: ['400Regular', '700Bold', '400Regular_Italic'], montserrat: ['400Regular', '700Bold', '400Regular_Italic'], poppins: ['400Regular', '700Bold', '400Regular_Italic'], 'josefin-sans': ['400Regular', '700Bold', '400Regular_Italic'], 'source-sans-3': ['400Regular', '700Bold', '400Regular_Italic'], nunito: ['400Regular', '800ExtraBold', '400Regular_Italic'], 'work-sans': ['400Regular', '700Bold', '400Regular_Italic'],
+  gabarito: ['400Regular', '800ExtraBold'], fredoka: ['400Regular', '700Bold'], 'space-grotesk': ['400Regular', '700Bold'], oswald: ['400Regular', '700Bold'], syne: ['400Regular', '800ExtraBold'], 'dm-serif-display': ['400Regular', '400Regular_Italic'], 'bebas-neue': ['400Regular'], 'abril-fatface': ['400Regular'], 'archivo-black': ['400Regular'], righteous: ['400Regular'], limelight: ['400Regular'], 'great-vibes': ['400Regular'], parisienne: ['400Regular'], pacifico: ['400Regular'],
 };
-const sufijo = { '400Regular': 'R', '700Bold': 'B', '400Regular_Italic': 'I', '700Bold_Italic': 'BI', '600SemiBold': 'R' };
+const sufijo = { '400Regular': 'R', '700Bold': 'B', '400Regular_Italic': 'I', '700Bold_Italic': 'BI', '600SemiBold': 'R', '500Medium': 'R', '500Medium_Italic': 'I', '800ExtraBold': 'B' };
 await mkdir(path.join(destino, 'fuentes'), { recursive: true });
 for (const [f, estilos] of Object.entries(fuentes)) {
   const base = path.join(nm, '@expo-google-fonts', f);

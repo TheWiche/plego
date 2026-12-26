@@ -9,9 +9,9 @@ const leer = () => {
 };
 export const ruta = signal(leer());
 /** Producto en el que se está; ninguno en la página central. Las páginas comunes conservan el último. */
-const de = (s: string | null | undefined): Producto | null => (s === 'img' || s === 'docs' || s === 'audio' ? s : null);
+const de = (s: string | null | undefined): Producto | null => (s === 'img' || s === 'docs' || s === 'audio' || s === 'crear' ? s : null);
 let ultimo = (() => { try { return de(sessionStorage.getItem('plego-producto')); } catch { return null; } })();
-export const producto = computed<Producto | null>(() => { const r = ruta.value, p = de(/^\/(docs|img|audio)(\/|$)/.exec(r)?.[1]); if (p || r === '/') { ultimo = p; try { sessionStorage.setItem('plego-producto', p ?? ''); } catch { /* sin almacenamiento */ } } return ultimo; });
+export const producto = computed<Producto | null>(() => { const r = ruta.value, p = de(/^\/(docs|img|audio|crear)(\/|$)/.exec(r)?.[1]); if (p || r === '/') { ultimo = p; try { sessionStorage.setItem('plego-producto', p ?? ''); } catch { /* sin almacenamiento */ } } return ultimo; });
 export const enlace = (r: string) => (BASE + (r.startsWith('/') ? r : '/' + r)) || '/';
 
 export function ir(r: string, { sustituye = false } = {}) {

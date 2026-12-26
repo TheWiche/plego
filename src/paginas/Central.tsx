@@ -16,6 +16,7 @@ const ALAS: Record<Producto, { t: string; p: string; piezas: string[] }> = {
   docs: { t: 'Para tus documentos', p: 'Une, convierte, firma, traduce o escanea.', piezas: ['unir', 'pdf-a-word', 'firmar', 'traducir'] },
   img: { t: 'Para tus fotos', p: 'Aligera, recorta, amplía o quita el fondo.', piezas: ['i-comprimir', 'i-fondo', 'i-editor', 'i-meme'] },
   audio: { t: 'Para tu música y tu voz', p: 'Corta, une, convierte, graba o pasa a texto.', piezas: ['a-cortar', 'a-convertir', 'a-grabar', 'a-texto'] },
+  crear: { t: 'Para lo que inventes', p: 'Currículums, facturas, invitaciones y carteles.', piezas: ['c-cv', 'c-invitacion', 'c-tarjeta', 'c-publicacion'] },
 };
 /** «Tengo … y quiero …» */
 const FRASES: [string, [string, string][]][] = [
@@ -25,7 +26,11 @@ const FRASES: [string, [string, string][]][] = [
   ['una canción', [['quedarme con un trozo', 'a-cortar'], ['hacer mi tono de llamada', 'a-tono'], ['pasarla a MP3', 'a-convertir'], ['juntarla con otra', 'a-unir'], ['que pese menos', 'a-comprimir'], ['tocarla más despacio', 'a-velocidad']]],
   ['una nota de voz', [['leerla en vez de oírla', 'a-texto'], ['que se oiga más alto', 'a-volumen'], ['quitarle el ruido', 'a-ruido'], ['saltar los silencios', 'a-silencios']]],
   ['un vídeo', [['quedarme con su música', 'a-video'], ['leer lo que dicen', 'a-texto']]],
-  ['algo que decir', [['grabarlo', 'a-grabar']]],
+  ['algo que decir', [['grabarlo', 'a-grabar'], ['contarlo en redes', 'c-publicacion'], ['que se lea en la calle', 'c-cartel'], ['exponerlo con diapositivas', 'c-presentacion']]],
+  ['una entrevista', [['llevar mi hoja de vida', 'c-cv'], ['dejar mi tarjeta', 'c-tarjeta']]],
+  ['una fiesta', [['invitar a todos', 'c-invitacion'], ['contarla en una historia', 'c-historia']]],
+  ['un negocio', [['cobrar a un cliente', 'c-factura'], ['poner la carta al día', 'c-menu'], ['repartir tarjetas', 'c-tarjeta'], ['anunciar una oferta', 'c-cartel']]],
+  ['un curso', [['dar un diploma a cada alumno', 'c-certificado'], ['preparar las diapositivas', 'c-presentacion']]],
   ['un papel', [['digitalizarlo con la cámara', 'escanear'], ['copiar su texto', 'ocr']]],
   ['un Word', [['enviarlo sin que se mueva nada', 'word-a-pdf'], ['quedarme con lo importante', 'resumir']]],
   ['un Excel', [['imprimirlo con sus columnas', 'excel-a-pdf']]],
@@ -54,7 +59,7 @@ export function Central() {
   useEffect(() => { const e = (e: DragEvent) => { const ts = [...(e.dataTransfer?.items ?? [])].filter((x) => x.kind === 'file').map((x) => x.type); if (ts.length) ponL(ts.every((t) => tipoDe('', t) === 'imagen') ? 'img' : ts.every((t) => /^(audio|video)\//.test(t)) ? 'audio' : ts.some(Boolean) ? 'docs' : ''); }; addEventListener('dragenter', e); return () => removeEventListener('dragenter', e); }, []);
   const mias = Object.entries(usos.value).filter(([k, n]) => n > 1 && porId.has(k)).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k]) => porId.get(k)!);
   return <main id="principal" class="portada central">
-    <section class="heroe tapete"><div class="ancho central-dentro"><div class="central-cab"><h1>¿Qué tienes entre manos?</h1><p>Plego son tres talleres en un mismo pliego: documentos, fotos y sonido. Gratis, sin registro y sin que nada salga de tu dispositivo.</p></div>
+    <section class="heroe tapete"><div class="ancho central-dentro"><div class="central-cab"><h1>¿Qué tienes entre manos?</h1><p>Plego son cuatro talleres en un mismo pliego: documentos, fotos, sonido y diseños. Gratis, sin registro y sin que nada salga de tu dispositivo.</p></div>
       {f ? <div class="heroe-hoja sombra llena central-ficha"><div class="hoja"><Propuesta f={f} p={null} alQuitar={() => pon(null)} /></div></div>
         : <><div class="folleto" data-lado={encima ? lado || 'todos' : undefined}>{TODOS.map((p, i) => <Ala key={p} p={p} viva={(viva + i) % 4} abierta={encima && lado === p} />)}</div>
           <div class="central-suelta"><p>{ocupada ? 'Mirándolo por dentro…' : encima ? (lado ? `Suéltalo: va a ${PRODUCTOS[lado].nombre}` : 'Suéltalo aquí') : <><b>¿No sabes cuál?</b> Suelta aquí cualquier archivo y Plego te dice qué puede hacer con él.</>}</p><BotonArchivo acepta={['pdf', 'imagen', 'word', 'powerpoint', 'excel', 'html', 'audio', 'video']} varios alElegir={entra} clase="boton coral"><Icono n={ocupada ? 'girad' : 'carpeta'} clase={ocupada ? 'girando' : ''} />Elegir archivo</BotonArchivo></div></>}</div></section>

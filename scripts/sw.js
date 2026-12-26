@@ -16,5 +16,5 @@ async function pagina(r, u) {
 async function fijo(r, u) { const c = await caches.match(u.pathname); if (c) return aislada(c); const x = await fetch(r); if (x.status === 200 && x.type === 'basic') { const k = x.clone(), n = u.pathname.startsWith(BASE + 'modelos/') ? 'plego-modelos' : u.pathname.startsWith(BASE + 'vendor/') ? MOTORES : APP; caches.open(n).then((q) => q.put(u.pathname, k)).catch(() => {}); } return aislada(x); }
 self.addEventListener('fetch', (e) => {
   const r = e.request, u = new URL(r.url); if (u.origin !== location.origin || u.pathname.startsWith(BASE + 'api/')) return; if (r.method === 'POST' && u.pathname === BASE + 'compartir') return e.respondWith(comparte(r)); if (r.method !== 'GET' || r.headers.has('range')) return;
-  if (r.mode === 'navigate' && r.destination === 'document') return e.respondWith(pagina(r, u)); if (/^(assets|vendor|modelos|iconos|ejemplos)\//.test(u.pathname.slice(BASE.length))) e.respondWith(fijo(r, u));
+  if (r.mode === 'navigate' && r.destination === 'document') return e.respondWith(pagina(r, u)); if (/^(assets|vendor|modelos|iconos|ejemplos|plantillas)\//.test(u.pathname.slice(BASE.length))) e.respondWith(fijo(r, u));
 });

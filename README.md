@@ -1,8 +1,8 @@
-<p align="center"><img src="public/iconos/portada-docs.png" alt="Plego Docs" width="400"> <img src="public/iconos/portada-img.png" alt="Plego Img" width="400"> <img src="public/iconos/portada-audio.png" alt="Plego Audio" width="400"></p>
+<p align="center"><img src="public/iconos/portada-docs.png" alt="Plego Docs" width="400"> <img src="public/iconos/portada-img.png" alt="Plego Img" width="400"> <img src="public/iconos/portada-audio.png" alt="Plego Audio" width="400"> <img src="public/iconos/portada-crear.png" alt="Plego Crear" width="400"></p>
 
 # Plego
 
-Todas las herramientas PDF (**Plego Docs**), de imagen (**Plego Img**) y de audio (**Plego Audio**), en el navegador y sin subir los archivos. Funciona en teléfonos y en ordenadores, se puede instalar y sigue funcionando sin conexión.
+Todas las herramientas PDF (**Plego Docs**), de imagen (**Plego Img**) y de audio (**Plego Audio**), y un taller de diseño con plantillas (**Plego Crear**), en el navegador y sin subir los archivos. Funciona en teléfonos y en ordenadores, se puede instalar y sigue funcionando sin conexión.
 
 ## Plego Docs
 
@@ -35,6 +35,14 @@ Doce herramientas: cortar, unir, quitar silencios, tono de llamada, grabar, voz 
 
 Abre MP3, WAV, M4A, AAC, OGG, OPUS, FLAC, AIFF, WMA, CAF, AMR y el sonido de casi cualquier vídeo, también en navegadores sin descodificadores propios. La voz a texto usa Whisper con onnxruntime; la red (78 o 250 MB) se descarga la primera vez a través del Worker y se queda en el dispositivo.
 
+## Plego Crear
+
+Hojas de vida, facturas, presentaciones, certificados, tarjetas, invitaciones, carteles, cartas de restaurante, publicaciones, historias y lienzos en blanco, con 82 plantillas. Cada diseño es una plantilla, unos datos y unos cambios a mano: la hoja se vuelve a maquetar cada vez que se escribe, y al cambiar de plantilla los datos se quedan.
+
+El PDF es vectorial, con las letras incrustadas, texto que se puede buscar, sangrado y marcas de corte; las tarjetas salen también repartidas en una hoja. Los diseños se guardan en el dispositivo y un archivo `.plego` los lleva a otro. Las letras son de Google Fonts, con licencia OFL.
+
+Al cambiar una plantilla hay que rehacer sus miniaturas, con el servidor de desarrollo en marcha: `node scripts/plantillas.mjs`.
+
 ## Desarrollo
 
 Hace falta Node 22.18 o posterior.
@@ -49,8 +57,9 @@ npx wrangler dev --port 8787         # opcional: el servidor, en otra terminal
 
 | Carpeta | Qué hay |
 |---|---|
-| `src/herramientas` | Las listas de herramientas de Docs, Img y Audio: nombres, textos, pasos y consejos |
+| `src/herramientas` | Las listas de herramientas de Docs, Img, Audio y Crear: nombres, textos, pasos y consejos |
 | `src/taller` | La pantalla de cada herramienta (las de imagen, en `src/taller/img`; las de audio, en `src/taller/audio`) |
+| `src/crear` | Plego Crear: plantillas, maquetación, editor y PDF |
 | `src/sonido` | Motor de audio: abrir, montar, transformar, escuchar, guardar y pasar la voz a texto |
 | `src/imagen` | Los motores de imagen: códecs, GIF y WebP animados, filtros, inteligencia artificial |
 | `public/modelos` | Los modelos de inteligencia artificial, que se descargan al usarlos |
@@ -66,6 +75,7 @@ npm test                                       # todas, en ordenador y en móvil
 node tests/run.mjs --solo unir,firmar --modo movil
 node tests/antiguo.mjs http://localhost:8787   # imita un navegador de hace un par de años
 node tests/central.mjs http://localhost:8787   # la página central y las direcciones antiguas
+node tests/crear.mjs --url http://localhost:8787    # Plego Crear
 ```
 
 Usan Playwright con Chromium, que hay que tener instalado aparte.

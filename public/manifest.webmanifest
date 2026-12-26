@@ -1,7 +1,7 @@
 {
   "name": "Plego",
   "short_name": "Plego",
-  "description": "Herramientas para PDF, fotos y audio, sin subir tus archivos.",
+  "description": "PDF, fotos, audio y diseños, sin subir tus archivos.",
   "lang": "es",
   "id": "./",
   "start_url": "./",
@@ -19,6 +19,7 @@
     { "name": "Plego Docs", "url": "./docs", "icons": [{ "src": "iconos/icono-192.png", "sizes": "192x192" }] },
     { "name": "Plego Img", "url": "./img", "icons": [{ "src": "iconos/icono-192.png", "sizes": "192x192" }] },
     { "name": "Plego Audio", "url": "./audio", "icons": [{ "src": "iconos/icono-192.png", "sizes": "192x192" }] },
+    { "name": "Plego Crear", "url": "./crear", "icons": [{ "src": "iconos/icono-192.png", "sizes": "192x192" }] },
     { "name": "Escanear", "url": "./docs/escanear-pdf", "icons": [{ "src": "iconos/icono-192.png", "sizes": "192x192" }] },
     { "name": "Firmar PDF", "url": "./docs/firmar-pdf", "icons": [{ "src": "iconos/icono-192.png", "sizes": "192x192" }] },
     { "name": "Comprimir PDF", "url": "./docs/comprimir-pdf", "icons": [{ "src": "iconos/icono-192.png", "sizes": "192x192" }] }

@@ -10,6 +10,7 @@ import { Central } from './paginas/Central';
 import './ui/PideClave';
 
 const Herramienta = lazy(() => import('./paginas/Herramienta'));
+const Crear = lazy(() => import('./paginas/Crear'));
 const Flujos = lazy(() => import('./paginas/Flujos')), Privacidad = lazy(() => import('./paginas/Privacidad')), Captura = lazy(() => import('./paginas/Captura'));
 const Nada = lazy(() => import('./paginas/NoEsta'));
 // Direcciones de cuando Docs vivía en la raíz
@@ -17,5 +18,5 @@ const vieja = ruta.value; if (vieja === '/flujos' || porSlug.has('docs' + vieja)
 export function App() {
   const r = ruta.value, h = porSlug.get(r.slice(1)), casa = TODOS.find((p) => PRODUCTOS[p].ruta === r);
   useEffect(() => { document.title = h ? `${h.nombre} · ${PRODUCTOS[productoDe(h)].nombre}` : r === '/' ? CENTRAL.titulo : casa ? `${PRODUCTOS[casa].nombre} · ${PRODUCTOS[casa].lema}` : document.title; }, [r]);
-  return <><Cabecera /><Suspense fallback={<main id="principal" style="min-height:70vh" />}>{r === '/' ? <Central /> : casa ? <Portada key={casa} p={casa} /> : h ? <Herramienta key={h.id} h={h} /> : r === '/docs/flujos' ? <Flujos /> : r === '/privacidad' ? <Privacidad /> : r === '/captura' ? <Captura /> : <Nada key={r} />}</Suspense><Pie />{paleta.value && <Paleta />}<Dialogos /><Avisos /></>;
+  return <><Cabecera /><Suspense fallback={<main id="principal" style="min-height:70vh" />}>{r === '/' ? <Central /> : casa ? <Portada key={casa} p={casa} /> : h && productoDe(h) === 'crear' ? <Crear key={h.id} h={h} /> : h ? <Herramienta key={h.id} h={h} /> : r === '/docs/flujos' ? <Flujos /> : r === '/privacidad' ? <Privacidad /> : r === '/captura' ? <Captura /> : <Nada key={r} />}</Suspense><Pie />{paleta.value && <Paleta />}<Dialogos /><Avisos /></>;
 }
