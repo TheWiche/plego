@@ -34,6 +34,9 @@ await mkdir(path.join(destino, 'ocr'), { recursive: true }); await writeFile(pat
 for (const v of ['lstm', 'simd-lstm', 'relaxedsimd-lstm']) await copia(`tesseract.js-core/tesseract-core-${v}.wasm.js`, `ocr/tesseract-core-${v}.wasm.js`);
 for (const l of ['spa', 'eng']) await copia(`@tesseract.js-data/${l}/4.0.0_best_int/${l}.traineddata.gz`, `ocr/lang/${l}.traineddata.gz`);
 
+// Cambio de velocidad y de tono: solo el motor, sin su envoltorio de AudioWorklet
+{ const t = await readFile(path.join(nm, 'signalsmith-stretch/SignalsmithStretch.mjs'), 'utf8'), i = t.indexOf("if (typeof exports === 'object'"); if (i < 0) throw new Error('signalsmith-stretch ha cambiado'); await mkdir(path.join(destino, 'audio'), { recursive: true }); await writeFile(path.join(destino, 'audio/estira.mjs'), t.slice(0, i) + 'export default SignalsmithStretch;\n'); }
+
 // Traducción en el dispositivo (los modelos de cada idioma se descargan al usarlos)
 await mkdir(path.join(destino, 'traduce'), { recursive: true }); for (const [de, a] of [['js', 'bergamot.js'], ['wasm', 'bergamot.wasm']]) await copia(`@browsermt/bergamot-translator/worker/bergamot-translator-worker.${de}`, `traduce/${a}`); await cp(path.join(raiz, 'scripts/traduce-obrero.js'), path.join(destino, 'traduce/obrero.js'));
 

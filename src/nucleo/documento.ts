@@ -43,6 +43,7 @@ export async function abrir(f: File | Blob, nombre = (f as File).name ?? 'docume
   }
   if (!f.size) throw new Aviso(`«${nombre}» está vacío.`);
   const d: Doc = { id: uid(), nombre, tipo, datos: f, peso: f.size, paginas: signal(tipo === 'imagen' ? 1 : 0), giro: signal(0) };
+  if (tipo === 'audio' || tipo === 'video') { if (!op.sinRevisar) await (await import('../sonido/sonido')).infoDe(d); return d; }
   if (tipo !== 'pdf' || op.sinRevisar) return d;
   if (await buscaCifrado(f)) {
     d.cifrado = true;

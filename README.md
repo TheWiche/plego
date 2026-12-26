@@ -1,8 +1,8 @@
-<p align="center"><img src="public/iconos/portada-docs.png" alt="Plego Docs" width="400"> <img src="public/iconos/portada-img.png" alt="Plego Img" width="400"></p>
+<p align="center"><img src="public/iconos/portada-docs.png" alt="Plego Docs" width="400"> <img src="public/iconos/portada-img.png" alt="Plego Img" width="400"> <img src="public/iconos/portada-audio.png" alt="Plego Audio" width="400"></p>
 
 # Plego
 
-Todas las herramientas PDF (**Plego Docs**) y de imagen (**Plego Img**), en el navegador y sin subir los archivos. Funciona en teléfonos y en ordenadores, se puede instalar y sigue funcionando sin conexión.
+Todas las herramientas PDF (**Plego Docs**), de imagen (**Plego Img**) y de audio (**Plego Audio**), en el navegador y sin subir los archivos. Funciona en teléfonos y en ordenadores, se puede instalar y sigue funcionando sin conexión.
 
 ## Plego Docs
 
@@ -29,6 +29,12 @@ Todas las herramientas PDF (**Plego Docs**) y de imagen (**Plego Img**), en el n
 
 Los GIF y WebP animados siguen moviéndose al comprimirlos, cambiarles la medida, recortarlos o marcarlos.
 
+## Plego Audio
+
+Doce herramientas: cortar, unir, quitar silencios, tono de llamada, grabar, voz a texto, subir volumen, quitar ruido, velocidad y tono, convertir, comprimir y vídeo a MP3. El sonido es una tira de papel que se corta y se pliega, y lo que suena antes de guardar es exactamente lo que se guarda.
+
+Abre MP3, WAV, M4A, AAC, OGG, OPUS, FLAC, AIFF, WMA, CAF, AMR y el sonido de casi cualquier vídeo, también en navegadores sin descodificadores propios. La voz a texto usa Whisper con onnxruntime; la red (78 o 250 MB) se descarga la primera vez a través del Worker y se queda en el dispositivo.
+
 ## Desarrollo
 
 Hace falta Node 22.18 o posterior.
@@ -43,8 +49,9 @@ npx wrangler dev --port 8787         # opcional: el servidor, en otra terminal
 
 | Carpeta | Qué hay |
 |---|---|
-| `src/herramientas` | Las listas de herramientas de Docs y de Img: nombres, textos, pasos y consejos |
-| `src/taller` | La pantalla de cada herramienta (las de imagen, en `src/taller/img`) |
+| `src/herramientas` | Las listas de herramientas de Docs, Img y Audio: nombres, textos, pasos y consejos |
+| `src/taller` | La pantalla de cada herramienta (las de imagen, en `src/taller/img`; las de audio, en `src/taller/audio`) |
+| `src/sonido` | Motor de audio: abrir, montar, transformar, escuchar, guardar y pasar la voz a texto |
 | `src/imagen` | Los motores de imagen: códecs, GIF y WebP animados, filtros, inteligencia artificial |
 | `public/modelos` | Los modelos de inteligencia artificial, que se descargan al usarlos |
 | `src/motor` | Los motores que leen y escriben archivos |

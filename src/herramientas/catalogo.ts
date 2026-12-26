@@ -1,13 +1,16 @@
 // Catálogo de herramientas: única fuente de nombres, textos, rutas y relaciones.
 import { HERRAMIENTAS_IMG } from './catalogo-img.ts';
-/** Dos productos con el mismo taller: documentos en `/docs`, imágenes en `/img`. En `/` está la página que los reúne. */
-export type Producto = 'docs' | 'img';
+import { HERRAMIENTAS_AUDIO } from './catalogo-audio.ts';
+/** Varios productos con el mismo taller, cada uno en su dirección. En `/` está la página que los reúne. */
+export type Producto = 'docs' | 'img' | 'audio';
 export const PRODUCTOS: Record<Producto, { nombre: string; ruta: string; que: string; lema: string; resumen: string }> = {
   docs: { nombre: 'Plego Docs', ruta: '/docs', que: 'PDF y documentos', lema: 'Todas las herramientas PDF, sin subir tus archivos', resumen: 'Une, divide, comprime, convierte, edita y firma PDF desde el móvil o el ordenador. Gratis, sin registro y sin que tus archivos salgan de tu dispositivo.' },
   img: { nombre: 'Plego Img', ruta: '/img', que: 'Fotos e imágenes', lema: 'Todas las herramientas de imagen, sin subir tus fotos', resumen: 'Comprime, redimensiona, recorta, convierte, amplía y retoca fotos desde el móvil o el ordenador. Gratis, sin registro y sin que tus fotos salgan de tu dispositivo.' },
+  audio: { nombre: 'Plego Audio', ruta: '/audio', que: 'Música, voz y sonido', lema: 'Todas las herramientas de audio, sin subir tus grabaciones', resumen: 'Corta, une, convierte, graba, limpia y transcribe audio desde el móvil o el ordenador. Gratis, sin registro y sin que tus grabaciones salgan de tu dispositivo.' },
 };
-export type Categoria = 'organizar' | 'apdf' | 'desdepdf' | 'editar' | 'proteger' | 'cuidar' | 'entender' | 'medida' | 'forma' | 'formato' | 'crear' | 'cara';
-export type Tipo = 'pdf' | 'imagen' | 'word' | 'powerpoint' | 'excel' | 'html';
+export const TODOS = Object.keys(PRODUCTOS) as Producto[];
+export type Categoria = 'organizar' | 'apdf' | 'desdepdf' | 'editar' | 'proteger' | 'cuidar' | 'entender' | 'medida' | 'forma' | 'formato' | 'crear' | 'cara' | 'tijera' | 'voz' | 'mejorar' | 'formatos';
+export type Tipo = 'pdf' | 'imagen' | 'word' | 'powerpoint' | 'excel' | 'html' | 'audio' | 'video';
 
 export interface Herramienta {
   id: string;
@@ -43,9 +46,13 @@ export const CATEGORIAS: Record<Categoria, { nombre: string; frase: string; colo
   formato: { nombre: 'Cambiar de formato', frase: 'Que se abra donde tú quieras', color: 'ambar' },
   crear: { nombre: 'Retocar y crear', frase: 'Dale tu toque', color: 'rosa' },
   cara: { nombre: 'Proteger', frase: 'Lo que nadie debe ver', color: 'menta' },
+  tijera: { nombre: 'Cortar y unir', frase: 'Quita, junta y recorta', color: 'coral' },
+  voz: { nombre: 'Voz', frase: 'Graba y pásalo a texto', color: 'menta' },
+  mejorar: { nombre: 'Mejorar el sonido', frase: 'Más claro, más alto, a tu ritmo', color: 'lila' },
+  formatos: { nombre: 'Formato y peso', frase: 'Que se abra y que quepa', color: 'ambar' },
 };
-const DE_IMG = ['medida', 'forma', 'formato', 'crear', 'cara'];
-export const categorias = (p: Producto) => (Object.keys(CATEGORIAS) as Categoria[]).filter((c) => DE_IMG.includes(c) === (p === 'img'));
+const DE: Partial<Record<Categoria, Producto>> = { medida: 'img', forma: 'img', formato: 'img', crear: 'img', cara: 'img', tijera: 'audio', voz: 'audio', mejorar: 'audio', formatos: 'audio' };
+export const categorias = (p: Producto) => (Object.keys(CATEGORIAS) as Categoria[]).filter((c) => (DE[c] ?? 'docs') === p);
 
 const HERRAMIENTAS_DOCS: Herramienta[] = [
   // ───────────── Organizar
@@ -327,11 +334,11 @@ const HERRAMIENTAS_DOCS: Herramienta[] = [
   },
 ];
 
-export const HERRAMIENTAS: Herramienta[] = [...HERRAMIENTAS_DOCS, ...HERRAMIENTAS_IMG];
+export const HERRAMIENTAS: Herramienta[] = [...HERRAMIENTAS_DOCS, ...HERRAMIENTAS_IMG, ...HERRAMIENTAS_AUDIO];
 /** Página central. */
-export const CENTRAL = { titulo: 'Plego · Herramientas para PDF y fotos, sin subir tus archivos', texto: 'Dos talleres en uno: Plego Docs para tus PDF y Plego Img para tus fotos. Gratis, sin registro y sin que nada salga de tu dispositivo.' };
-export const productoDe = (h: Pick<Herramienta, 'slug'>): Producto => (h.slug.startsWith('img/') ? 'img' : 'docs');
-export const herramientas = (p: Producto) => (p === 'img' ? HERRAMIENTAS_IMG : HERRAMIENTAS_DOCS);
+export const CENTRAL = { titulo: 'Plego · Herramientas para PDF, fotos y audio, sin subir tus archivos', texto: 'Tres talleres en uno: Plego Docs para tus PDF, Plego Img para tus fotos y Plego Audio para tu música y tu voz. Gratis, sin registro y sin que nada salga de tu dispositivo.' };
+export const productoDe = (h: Pick<Herramienta, 'slug'>): Producto => h.slug.split('/')[0] as Producto;
+export const herramientas = (p: Producto) => ({ docs: HERRAMIENTAS_DOCS, img: HERRAMIENTAS_IMG, audio: HERRAMIENTAS_AUDIO })[p];
 export const porId = new Map(HERRAMIENTAS.map((h) => [h.id, h]));
 export const porSlug = new Map(HERRAMIENTAS.map((h) => [h.slug, h]));
 
@@ -343,6 +350,8 @@ const EXT: Record<Tipo, string[]> = {
   powerpoint: ['pptx', 'ppt', 'odp', 'pptm', 'ppsx', 'pps', 'potx'],
   excel: ['xlsx', 'xls', 'ods', 'csv', 'xlsm', 'xltx', 'tsv'],
   html: ['html', 'htm', 'mhtml', 'mht', 'xhtml'],
+  audio: ['mp3', 'wav', 'm4a', 'aac', 'ogg', 'oga', 'opus', 'flac', 'wma', 'amr', 'aif', 'aiff', 'aifc', 'caf', 'm4r', 'm4b', 'weba', 'mka', 'mp2'],
+  video: ['mp4', 'mov', 'm4v', 'webm', 'mkv', '3gp', '3g2', 'ts', 'mts', 'm2ts'],
 };
 export const extension = (nombre: string) => (/\.([a-z0-9]+)$/i.exec(nombre)?.[1] ?? '').toLowerCase();
 export function tipoDe(nombre: string, mime = ''): Tipo | null {
@@ -350,12 +359,14 @@ export function tipoDe(nombre: string, mime = ''): Tipo | null {
   for (const t of Object.keys(EXT) as Tipo[]) if (EXT[t].includes(e)) return t;
   if (mime === 'application/pdf') return 'pdf';
   if (mime.startsWith('image/')) return 'imagen';
+  if (mime.startsWith('audio/')) return 'audio';
+  if (mime.startsWith('video/')) return 'video';
   if (mime === 'text/html') return 'html';
   return null;
 }
 export const aceptaDe = (tipos: Tipo[]) =>
-  tipos.flatMap((t) => [...EXT[t].map((e) => '.' + e), ...(t === 'pdf' ? ['application/pdf'] : t === 'imagen' ? ['image/*'] : [])]).join(',');
-export const NOMBRE_TIPO: Record<Tipo, string> = { pdf: 'PDF', imagen: 'imágenes', word: 'Word', powerpoint: 'PowerPoint', excel: 'Excel', html: 'HTML' };
+  tipos.flatMap((t) => [...EXT[t].map((e) => '.' + e), ...(t === 'pdf' ? ['application/pdf'] : t === 'imagen' ? ['image/*'] : t === 'audio' ? ['audio/*'] : t === 'video' ? ['video/*'] : [])]).join(',');
+export const NOMBRE_TIPO: Record<Tipo, string> = { pdf: 'PDF', imagen: 'imágenes', word: 'Word', powerpoint: 'PowerPoint', excel: 'Excel', html: 'HTML', audio: 'audio', video: 'vídeo' };
 
 const VACIAS = new Set('a al ante aqui con de del el en es la las lo los mas me mi mis no o para pdf por que quiero necesito se sin su sus un una uno unos y ya archivo documento como puedo hacer hay tengo'.split(' '));
 export const limpia = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
@@ -374,6 +385,6 @@ export function buscar(consulta: string, p: Producto | null = 'docs'): Herramien
         lista.includes(p) ? exacto : raiz.length > 2 && lista.some((x) => x.startsWith(raiz)) ? parcial : 0;
       pts += Math.max(mira(nombre, 9, 7), mira(claves, 7, 5), mira(resto, 2, 1));
     }
-    return { h, pts: !p || productoDe(h) === p ? pts : pts * (/(^| )(pdf|word|excel|imagen|foto|fotos)( |$)/.test(q.join(' ')) ? 0.9 : 0.55) };
+    return { h, pts: !p || productoDe(h) === p ? pts : pts * (/(^| )(pdf|word|excel|imagen|foto|fotos|audio|cancion|video|voz|musica)( |$)/.test(q.join(' ')) ? 0.9 : 0.55) };
   }).filter((x) => x.pts > 1).sort((a, b) => b.pts - a.pts).map((x) => x.h);
 }

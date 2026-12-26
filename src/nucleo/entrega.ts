@@ -2,7 +2,7 @@ import { zipSync } from 'fflate';
 
 export interface Archivo { nombre: string; datos: Blob }
 export const MIME: Record<string, string> = {
-  gif: 'image/gif', avif: 'image/avif', svg: 'image/svg+xml', jpeg: 'image/jpeg', pdf: 'application/pdf', zip: 'application/zip', jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp', md: 'text/markdown;charset=utf-8', txt: 'text/plain;charset=utf-8', csv: 'text/csv;charset=utf-8', html: 'text/html;charset=utf-8',
+  mp3: 'audio/mpeg', wav: 'audio/wav', m4a: 'audio/mp4', m4r: 'audio/x-m4r', ogg: 'audio/ogg', flac: 'audio/flac', srt: 'application/x-subrip', vtt: 'text/vtt;charset=utf-8', gif: 'image/gif', avif: 'image/avif', svg: 'image/svg+xml', jpeg: 'image/jpeg', pdf: 'application/pdf', zip: 'application/zip', jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp', md: 'text/markdown;charset=utf-8', txt: 'text/plain;charset=utf-8', csv: 'text/csv;charset=utf-8', html: 'text/html;charset=utf-8',
   docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
   pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
   xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
@@ -26,7 +26,7 @@ export function sinRepetir(xs: Archivo[]): Archivo[] {
 }
 export async function comprimirZip(nombre: string, xs: Archivo[]): Promise<Archivo> {
   const dic: Record<string, [Uint8Array, { level: 0 | 6 }]> = {};
-  for (const x of sinRepetir(xs)) dic[x.nombre] = [new Uint8Array(await x.datos.arrayBuffer()), { level: /\.(md|txt|csv|html|xml)$/i.test(x.nombre) ? 6 : 0 }];
+  for (const x of sinRepetir(xs)) dic[x.nombre] = [new Uint8Array(await x.datos.arrayBuffer()), { level: /\.(md|txt|csv|html|xml|srt|vtt|wav)$/i.test(x.nombre) ? 6 : 0 }];
   return archivo(nombre, zipSync(dic));
 }
 export const puedeCompartir = (xs: Archivo[]) => {

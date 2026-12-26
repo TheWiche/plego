@@ -22,8 +22,17 @@ export async function miraFotos(docs: Doc[]): Promise<Ficha> {
   const t = docs.reduce((a, d) => a + d.peso, 0), raras = docs.filter((d) => RARAS.test(extension(d.nombre))).length;
   return { doc: docs[0], docs, datos: [peso(t)], consejos: [...(raras ? [{ id: 'i-a-jpg', por: `Hay ${plural(raras, 'foto')} en un formato que no se abre en todas partes` }] : []), { id: 'i-comprimir', por: `Pesan ${peso(t)} entre todas` }, { id: 'i-redimensionar', por: 'Todas a la misma medida' }, { id: 'i-marca', por: 'Fírmalas de una vez' }, { id: 'i-desde-jpg', por: 'Júntalas en un GIF animado' }, { id: 'jpg-a-pdf', por: 'Ponlas en un solo PDF' }].slice(0, 5) };
 }
+/** De un audio: cuánto dura, en qué formato viene y, si es corto, lo alto que suena. */
+async function miraSonido(doc: Doc): Promise<Ficha> {
+  const { infoYa, minutos, ondaLista } = await import('../sonido/sonido'), i = infoYa(doc)!, c: Consejo[] = [], e = extension(doc.nombre), datos = [minutos(i.dur), e.toUpperCase(), peso(doc.peso)], pesa = doc.tipo === 'audio' && doc.peso > 2e7 && (i.kbps ?? 999) > 140;
+  if (doc.tipo === 'video') c.push({ id: 'a-video', por: 'Quédate solo con el sonido' }); else if (!/^(mp3|m4a)$/.test(e)) c.push({ id: 'a-convertir', por: `Los ${e.toUpperCase()} no suenan en todas partes; un MP3, sí` });
+  if (pesa) c.push({ id: 'a-comprimir', por: `Pesa ${peso(doc.peso)}: puede quedarse en bastante menos` }); if (i.dur < 900) { const o = await ondaLista(doc).catch(() => null); if (o && o.lufs > -60 && o.lufs < -21) c.push({ id: 'a-volumen', por: 'Suena flojo: súbelo sin que se rompa' }); }
+  const mas: Consejo[] = [{ id: 'a-cortar', por: 'Quédate con el trozo que quieres' }, { id: 'a-texto', por: 'Si hay alguien hablando, léelo en vez de oírlo' }, { id: 'a-ruido', por: 'Quita el zumbido y el ruido de la calle' }, { id: 'a-silencios', por: 'Pliega las pausas y ahorra tiempo' }, { id: 'a-tono', por: 'Haz un tono para tu móvil' }];
+  for (const m of mas) if (c.length < 5) c.push(m); return { doc, datos, consejos: c };
+}
 export async function mira(f: File, p: Producto = 'docs'): Promise<Ficha> {
   const doc = await abrir(f, f.name, { conBloqueo: true }), c: Consejo[] = [], datos = [peso(doc.peso)];
+  if (doc.tipo === 'audio' || doc.tipo === 'video') return miraSonido(doc);
   if (doc.tipo === 'imagen' && p === 'img') return miraFoto(doc);
   if (doc.tipo === 'imagen') return { doc, datos, consejos: [{ id: 'jpg-a-pdf', por: 'Pásala a PDF con el tamaño de página que quieras' }, { id: 'escanear', por: 'Endereza y limpia si es la foto de un papel' }, { id: 'ocr', por: 'Copia el texto que aparece en ella' }, { id: 'i-editor', por: 'Retócala: luz, filtros, textos y pegatinas' }] };
   if (doc.tipo === 'word') return { doc, datos, consejos: [{ id: 'word-a-pdf', por: 'Para enviarlo sin que se mueva nada' }, { id: 'resumir', por: 'Saca lo importante en un minuto' }] };

@@ -1,6 +1,6 @@
-// Página central: un pliego con dos alas, Docs e Img, y una frase que lleva a la herramienta.
+// Página central: un folleto con un ala por producto, y una frase que lleva a la herramienta.
 import { useEffect, useState } from 'preact/hooks';
-import { CATEGORIAS, PRODUCTOS, herramientas, porId, productoDe, tipoDe, type Producto } from '../herramientas/catalogo';
+import { CATEGORIAS, PRODUCTOS, TODOS, herramientas, porId, productoDe, tipoDe, type Producto } from '../herramientas/catalogo';
 import { usos } from '../nucleo/bandeja';
 import { enlace } from '../nucleo/ruta';
 import { LineaHerramienta } from '../ui/Cabecera';
@@ -13,14 +13,19 @@ import '../estilos/portada.css';
 import '../estilos/central.css';
 
 const ALAS: Record<Producto, { t: string; p: string; piezas: string[] }> = {
-  docs: { t: 'Para tus documentos', p: 'Une, convierte, firma, traduce o escanea.', piezas: ['unir', 'pdf-a-word', 'firmar', 'comprimir', 'editar', 'traducir'] },
-  img: { t: 'Para tus fotos', p: 'Aligera, recorta, amplía o quita el fondo.', piezas: ['i-comprimir', 'i-fondo', 'i-editor', 'i-recortar', 'i-meme', 'i-caras'] },
+  docs: { t: 'Para tus documentos', p: 'Une, convierte, firma, traduce o escanea.', piezas: ['unir', 'pdf-a-word', 'firmar', 'traducir'] },
+  img: { t: 'Para tus fotos', p: 'Aligera, recorta, amplía o quita el fondo.', piezas: ['i-comprimir', 'i-fondo', 'i-editor', 'i-meme'] },
+  audio: { t: 'Para tu música y tu voz', p: 'Corta, une, convierte, graba o pasa a texto.', piezas: ['a-cortar', 'a-convertir', 'a-grabar', 'a-texto'] },
 };
 /** «Tengo … y quiero …» */
 const FRASES: [string, [string, string][]][] = [
   ['un PDF', [['que pese menos', 'comprimir'], ['juntarlo con otros', 'unir'], ['pasarlo a Word', 'pdf-a-word'], ['firmarlo', 'firmar'], ['escribir encima', 'editar'], ['tachar datos personales', 'censurar'], ['ponerle contraseña', 'proteger'], ['leerlo en otro idioma', 'traducir'], ['entenderlo en un minuto', 'resumir']]],
   ['una foto', [['quitarle el fondo', 'i-fondo'], ['que pese menos', 'i-comprimir'], ['verla más grande', 'i-ampliar'], ['tapar una cara', 'i-caras'], ['retocarla', 'i-editor'], ['pasarla a JPG', 'i-a-jpg'], ['hacer un meme', 'i-meme'], ['convertirla en PDF', 'jpg-a-pdf']]],
   ['muchas fotos', [['juntarlas en un PDF', 'jpg-a-pdf'], ['la misma medida para todas', 'i-redimensionar'], ['ponerles mi nombre', 'i-marca'], ['hacer un GIF', 'i-desde-jpg']]],
+  ['una canción', [['quedarme con un trozo', 'a-cortar'], ['hacer mi tono de llamada', 'a-tono'], ['pasarla a MP3', 'a-convertir'], ['juntarla con otra', 'a-unir'], ['que pese menos', 'a-comprimir'], ['tocarla más despacio', 'a-velocidad']]],
+  ['una nota de voz', [['leerla en vez de oírla', 'a-texto'], ['que se oiga más alto', 'a-volumen'], ['quitarle el ruido', 'a-ruido'], ['saltar los silencios', 'a-silencios']]],
+  ['un vídeo', [['quedarme con su música', 'a-video'], ['leer lo que dicen', 'a-texto']]],
+  ['algo que decir', [['grabarlo', 'a-grabar']]],
   ['un papel', [['digitalizarlo con la cámara', 'escanear'], ['copiar su texto', 'ocr']]],
   ['un Word', [['enviarlo sin que se mueva nada', 'word-a-pdf'], ['quedarme con lo importante', 'resumir']]],
   ['un Excel', [['imprimirlo con sus columnas', 'excel-a-pdf']]],
@@ -29,9 +34,9 @@ const FRASES: [string, [string, string][]][] = [
   ['un PDF que no se abre', [['arreglarlo', 'reparar'], ['quitarle la contraseña', 'desbloquear']]],
 ];
 
-function Ala({ p, viva }: { p: Producto; viva: number }) {
+function Ala({ p, viva, abierta }: { p: Producto; viva: number; abierta?: boolean }) {
   const x = ALAS[p];
-  return <a class={`ala ala-${p}`} href={enlace(PRODUCTOS[p].ruta)}><div class="ala-texto"><Etiqueta p={p} alto={44} /><h2><span class="ver">{PRODUCTOS[p].nombre}. </span>{x.t}</h2><p>{x.p}</p><span class="ala-va">Ver las {herramientas(p).length} herramientas<Icono n="sigue" t={20} g={2.6} /></span></div>
+  return <a class={`ala ${abierta ? 'abierta' : ''}`} href={enlace(PRODUCTOS[p].ruta)}><div class="ala-texto"><Etiqueta p={p} alto={42} /><h2><span class="ver">{PRODUCTOS[p].nombre}. </span>{x.t}</h2><p>{x.p}</p><span class="ala-va">Ver las {herramientas(p).length} herramientas<Icono n="sigue" t={20} g={2.6} /></span></div>
     <div class="ala-piezas" aria-hidden="true">{x.piezas.map((id, i) => <span key={id} class={`c-${CATEGORIAS[porId.get(id)!.cat].color}`}><Escena id={id} alto={84} viva={viva === i} /></span>)}</div></a>;
 }
 /** Texto que se pulsa para cambiarlo: el desplegable del sistema va encima, invisible. */
@@ -44,15 +49,15 @@ function Frase() {
 }
 export function Central() {
   const { f, pon, ocupada, entra, encima } = useEntrada(null), [viva, ponV] = useState(0), [lado, ponL] = useState<Producto | ''>('');
-  useEffect(() => { if (matchMedia('(prefers-reduced-motion: reduce)').matches) return; const t = setInterval(() => ponV((v) => (v + 1) % 6), 2800); return () => clearInterval(t); }, []);
+  useEffect(() => { if (matchMedia('(prefers-reduced-motion: reduce)').matches) return; const t = setInterval(() => ponV((v) => (v + 1) % 4), 2800); return () => clearInterval(t); }, []);
   // Al arrastrar ya se sabe el tipo: se abre el ala que le toca
-  useEffect(() => { const e = (e: DragEvent) => { const ts = [...(e.dataTransfer?.items ?? [])].filter((x) => x.kind === 'file').map((x) => x.type); if (ts.length) ponL(ts.every((t) => tipoDe('', t) === 'imagen') ? 'img' : ts.some(Boolean) ? 'docs' : ''); }; addEventListener('dragenter', e); return () => removeEventListener('dragenter', e); }, []);
+  useEffect(() => { const e = (e: DragEvent) => { const ts = [...(e.dataTransfer?.items ?? [])].filter((x) => x.kind === 'file').map((x) => x.type); if (ts.length) ponL(ts.every((t) => tipoDe('', t) === 'imagen') ? 'img' : ts.every((t) => /^(audio|video)\//.test(t)) ? 'audio' : ts.some(Boolean) ? 'docs' : ''); }; addEventListener('dragenter', e); return () => removeEventListener('dragenter', e); }, []);
   const mias = Object.entries(usos.value).filter(([k, n]) => n > 1 && porId.has(k)).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k]) => porId.get(k)!);
   return <main id="principal" class="portada central">
-    <section class="heroe tapete"><div class="ancho central-dentro"><div class="central-cab"><h1>¿Qué tienes entre manos?</h1><p>Plego son dos talleres en un mismo pliego: uno para documentos y otro para fotos. Gratis, sin registro y sin que nada salga de tu dispositivo.</p></div>
+    <section class="heroe tapete"><div class="ancho central-dentro"><div class="central-cab"><h1>¿Qué tienes entre manos?</h1><p>Plego son tres talleres en un mismo pliego: documentos, fotos y sonido. Gratis, sin registro y sin que nada salga de tu dispositivo.</p></div>
       {f ? <div class="heroe-hoja sombra llena central-ficha"><div class="hoja"><Propuesta f={f} p={null} alQuitar={() => pon(null)} /></div></div>
-        : <><div class="diptico" data-lado={encima ? lado || 'ambos' : undefined}><Ala p="docs" viva={viva} /><Ala p="img" viva={(viva + 3) % 6} /></div>
-          <div class="central-suelta"><p>{ocupada ? 'Mirándolo por dentro…' : encima ? (lado ? `Suéltalo: va a ${PRODUCTOS[lado].nombre}` : 'Suéltalo aquí') : <><b>¿No sabes cuál?</b> Suelta aquí cualquier archivo y Plego te dice qué puede hacer con él.</>}</p><BotonArchivo acepta={['pdf', 'imagen', 'word', 'powerpoint', 'excel', 'html']} varios alElegir={entra} clase="boton coral"><Icono n={ocupada ? 'girad' : 'carpeta'} clase={ocupada ? 'girando' : ''} />Elegir archivo</BotonArchivo></div></>}</div></section>
+        : <><div class="folleto" data-lado={encima ? lado || 'todos' : undefined}>{TODOS.map((p, i) => <Ala key={p} p={p} viva={(viva + i) % 4} abierta={encima && lado === p} />)}</div>
+          <div class="central-suelta"><p>{ocupada ? 'Mirándolo por dentro…' : encima ? (lado ? `Suéltalo: va a ${PRODUCTOS[lado].nombre}` : 'Suéltalo aquí') : <><b>¿No sabes cuál?</b> Suelta aquí cualquier archivo y Plego te dice qué puede hacer con él.</>}</p><BotonArchivo acepta={['pdf', 'imagen', 'word', 'powerpoint', 'excel', 'html', 'audio', 'video']} varios alElegir={entra} clase="boton coral"><Icono n={ocupada ? 'girad' : 'carpeta'} clase={ocupada ? 'girando' : ''} />Elegir archivo</BotonArchivo></div></>}</div></section>
     {mias.length > 1 && <section class="ancho mias central-mias"><h3>Las que más usas</h3><div>{mias.map((h) => <LineaHerramienta key={h.id} h={h} />)}</div></section>}
     <Frase />
     <section class="casa ancho"><div class="casa-texto"><h2>Un taller que cabe en tu navegador</h2><p>Otras webs te piden que subas el archivo a sus ordenadores. Aquí pasa al revés: las herramientas vienen al tuyo.</p><a class="boton" href={enlace('/privacidad')}>Ver qué pasa con tus archivos</a></div>

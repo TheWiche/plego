@@ -15,6 +15,8 @@ async function listaModelos(): Promise<Record<string, unknown>> {
   for (const [k, xs] of Object.entries(d.models)) { const x = xs.filter((y) => ESTADOS.includes(y.releaseStatus ?? '')).sort((a, b) => ESTADOS.indexOf(a.releaseStatus!) - ESTADOS.indexOf(b.releaseStatus!))[0], f = x?.files, vocs = f?.vocab ? [f.vocab] : f?.srcVocab && f.trgVocab ? [f.srcVocab, f.trgVocab] : null; if (!f?.model || !f.lexicalShortlist || !vocs) continue; const ps = [f.model, f.lexicalShortlist, ...vocs]; if (ps.some((y) => !PIEZA.test(y.path))) continue; l[k.replace('-', '>').replace(/zh(_hant)?/, (_, h) => (h ? 'zh-Hant' : 'zh-Hans'))] = { modelo: f.model.path, atajos: f.lexicalShortlist.path, vocs: vocs.map((y) => y.path), h: f.model.uncompressedHash, n: Math.round((f.model.uncompressedSize ?? 31e6) * 0.74) }; }
   return l;
 }
+/** Redes Whisper de voz a texto (MIT / Apache-2.0), en una versión fija. Solo pasan estos archivos. */
+const OIDO: Record<string, string> = { base: '27a07b4b52b3a4c5886134bb4320e93e1a4bbc7c', small: '36050c46d777d46dc4b5f43f6d90574fc38f8732' }, PARTES_OIDO: Record<string, string> = { 'encoder_model_quantized.onnx': 'onnx/', 'decoder_model_merged_quantized.onnx': 'onnx/', 'vocab.json': '' };
 const IMAGEN = /^(image\/|text\/css|font\/|application\/(x-)?font|application\/vnd\.ms-fontobject)/i;
 async function api(r: Request, env: Env, u: URL): Promise<Response> {
   const [, , que, id, sub] = u.pathname.split('/'), local = env.PERMITE_LOCAL === '1';
@@ -24,6 +26,10 @@ async function api(r: Request, env: Env, u: URL): Promise<Response> {
   if (que === 'modelo' && r.method === 'GET') {
     await frena(env.LIM_REC, r); const ruta = u.pathname.slice('/api/modelo/'.length); if (!PIEZA.test(ruta) || ruta.includes('..')) throw new Fallo('No existe.', 404); const x = await fetch(MODELOS + ruta, { cf: { cacheEverything: true, cacheTtl: 2592000 }, signal: r.signal }); if (!x.ok) throw new Fallo('Ese idioma no responde ahora mismo.', 502);
     const h = new Headers({ ...CAB, 'content-type': 'application/octet-stream', 'cache-control': 'public, max-age=31536000, immutable, no-transform' }), n = x.headers.get('content-length'); if (n) h.set('content-length', n); return new Response(x.body, { headers: h });
+  }
+  if (que === 'oido' && r.method === 'GET') {
+    await frena(env.LIM_REC, r); const rev = OIDO[id ?? '']; if (!rev || !sub || !(sub in PARTES_OIDO)) throw new Fallo('No existe.', 404); const x = await fetch(`https://huggingface.co/onnx-community/whisper-${id}/resolve/${rev}/${PARTES_OIDO[sub]}${sub}`, { cf: { cacheEverything: true, cacheTtl: 2592000 }, signal: r.signal }); if (!x.ok) throw new Fallo('El motor de escucha no responde ahora mismo.', 502);
+    const h = new Headers({ ...CAB, 'content-type': 'application/octet-stream', 'cache-control': 'public, max-age=31536000, immutable, no-transform' }), n = x.headers.get('content-length'); if (n && !x.headers.get('content-encoding')) h.set('content-length', n); return new Response(x.body, { headers: h });
   }
   if (que === 'web' && r.method === 'GET') {
     await frena(env.LIM_WEB, r); const d = permitida(u.searchParams.get('u') ?? '', u.host, local), x = await trae(d, 'text/html,application/xhtml+xml', 8e6, u.host, local); if (!/html|^$/i.test(x.tipo)) throw new Fallo(/pdf/i.test(x.tipo) ? 'Esa dirección ya es un PDF. Descárgalo y ábrelo en Plego.' : 'Esa dirección no lleva a una página web.', 415);
