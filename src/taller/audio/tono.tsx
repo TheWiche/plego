@@ -1,10 +1,11 @@
 // Tono de llamada: una ventana de papel sobre la canción, siempre de la duración justa.
-import { useEffect, useMemo, useRef } from 'preact/hooks';
+import { useEffect, useMemo } from 'preact/hooks';
 import type { Props, Taller } from '../tipos';
 import { acota } from '../../nucleo/util';
 import { infoYa, minutos, ondaDe, ondaLista, origen, trabajo } from '../../sonido/sonido';
 import { PASOS, type Onda, type Plan } from '../../sonido/tipos';
 import { Mandos, Tira, useCabeza, useOnda, useSuena } from '../../ui/Tira';
+import { useVentanaTira } from '../../ui/Ventana';
 import { Icono } from '../../ui/Icono';
 import { Cartas, Desliza, Grupo, Interruptor } from '../../ui/piezas';
 import { aAudio, altoTira } from './comun';
@@ -14,12 +15,9 @@ const TOPE = { iphone: 30, android: 40 };
 export function mejorMomento(o: Onda, l: number) { const n = Math.round(l * PASOS), N = o.n - n; if (N <= 0) return 0; const ac = new Float64Array(o.n + 1); for (let i = 0; i < o.n; i++) ac[i + 1] = ac[i] + o.rms[i]; const m = (a: number, b: number) => (ac[Math.min(o.n, b)] - ac[Math.max(0, a)]) / Math.max(1, Math.min(o.n, b) - Math.max(0, a)); let q = 0, p = -1; for (let i = 0; i < N; i += 10) { const v = m(i, i + n) + 0.6 * Math.max(0, m(i, i + 200) - m(i - 200, i)); if (v > p) { p = v; q = i; } } return q / PASOS; }
 const planDe = (o: O, d: string): Plan => ({ partes: [{ d, a: o.ini, b: o.ini + o.largo }], entra: o.entra ? 1 : undefined, sale: o.sale ? 2 : undefined, ...(o.alza ? { gana: alza.db, limita: true } : {}) }); const alza = { db: 0 };
 const Mesa = ({ docs, op, pon }: Props<O>) => {
-  const d = docs[0], dur = infoYa(d)!.dur, o = useOnda(d); if (o.value?.lista) alza.db = acota(-12 - o.value.lufs, 0, 18); const plan = useMemo(() => planDe(op, d.id), [op, o.value?.lista]), s = useSuena(plan, docs, { bucle: true }), cab = useCabeza(s, d), tope = Math.min(TOPE[op.para], dur), arr = useRef<null | { x: number; ini: number }>(null);
+  const d = docs[0], dur = infoYa(d)!.dur, o = useOnda(d); if (o.value?.lista) alza.db = acota(-12 - o.value.lufs, 0, 18); const plan = useMemo(() => planDe(op, d.id), [op, o.value?.lista]), s = useSuena(plan, docs, { bucle: true }), cab = useCabeza(s, d), tope = Math.min(TOPE[op.para], dur), { mueve, trozos, asas, capa } = useVentanaTira({ ini: op.ini, largo: op.largo, dur, max: tope, nombre: 'del tono', pon: (p) => pon({ ...p, tocado: true }) });
   useEffect(() => { if (o.value?.lista && !op.tocado) pon({ ini: mejorMomento(o.value, op.largo) }); }, [o.value?.lista]);
-  const mueve = (ini: number) => pon({ ini: acota(ini, 0, dur - op.largo), tocado: true });
-  return <div class="mesa-tira"><div class="mesa-tira-centro"><Tira onda={o} dur={dur} cabeza={cab} alIr={(t) => { if (t < op.ini || t > op.ini + op.largo) mueve(t - op.largo / 2); else s.ve(t - op.ini); }} amplia alto={altoTira()} nombre={`Sonido de ${d.nombre}`} trozos={[...(op.ini > 0.01 ? [{ a: 0, b: op.ini, fuera: true, k: 'a' }] : []), { a: op.ini, b: op.ini + op.largo, k: 'm' }, ...(op.ini + op.largo < dur - 0.01 ? [{ a: op.ini + op.largo, b: dur, fuera: true, k: 'z' }] : [])]}
-    capa={(x, _w, seg) => <div class="ventana-tono" role="slider" tabIndex={0} aria-label="Momento elegido" aria-valuemin={0} aria-valuemax={+(dur - op.largo).toFixed(1)} aria-valuenow={+op.ini.toFixed(1)} aria-valuetext={`De ${minutos(op.ini, true)} a ${minutos(op.ini + op.largo, true)}`} style={{ left: `${x(op.ini)}px`, width: `${x(op.ini + op.largo) - x(op.ini)}px` }} onPointerDown={(e) => { e.stopPropagation(); e.currentTarget.setPointerCapture(e.pointerId); arr.current = { x: e.clientX, ini: op.ini }; }} onPointerMove={(e) => { const a = arr.current; if (a && Math.abs(e.clientX - a.x) > 3) mueve(a.ini + seg(e.clientX - a.x)); }} onPointerUp={() => { arr.current = null; }} onPointerCancel={() => { arr.current = null; }} onKeyDown={(e) => { const k = ({ ArrowLeft: -0.5, ArrowRight: 0.5 } as Record<string, number>)[e.key]; if (k) { e.preventDefault(); mueve(op.ini + k * (e.shiftKey ? 10 : 1)); } }}><span>{minutos(op.ini)} – {minutos(op.ini + op.largo)}</span></div>}
-    asas={[{ id: 'a', t: op.ini, min: Math.max(0, op.ini + op.largo - tope), max: op.ini + op.largo - 3, pon: (t) => pon({ ini: t, largo: op.ini + op.largo - t, tocado: true }), nombre: 'Principio del tono', lado: 'ini' }, { id: 'z', t: op.ini + op.largo, min: op.ini + 3, max: Math.min(dur, op.ini + tope), pon: (t) => pon({ largo: t - op.ini, tocado: true }), nombre: 'Final del tono', lado: 'fin' }]} />
+  return <div class="mesa-tira"><div class="mesa-tira-centro"><Tira onda={o} dur={dur} cabeza={cab} alIr={(t) => { if (t < op.ini || t > op.ini + op.largo) mueve(t - op.largo / 2); else s.ve(t - op.ini); }} amplia alto={altoTira()} nombre={`Sonido de ${d.nombre}`} {...{ trozos, asas, capa }} />
     <Mandos s={s} total={op.largo} fin={<span class="redondo" title="Suena en bucle"><Icono n="bucle" t={21} /></span>}><button class="boton mesa" disabled={!o.value?.lista} onClick={() => pon({ ini: mejorMomento(o.value!, op.largo), tocado: true })}><Icono n="chispa" t={20} />Mejor momento</button></Mandos></div></div>;
 };
 const Panel = ({ docs, op, pon }: Props<O>) => { const dur = infoYa(docs[0])!.dur, tope = Math.floor(Math.min(TOPE[op.para], dur)); return <><Grupo><Cartas rotulo="Para qué teléfono" valor={op.para} pon={(para) => pon({ para, largo: Math.min(op.largo, TOPE[para], dur) })} ops={[{ v: 'iphone', t: 'iPhone', d: 'M4R, hasta 30 segundos' }, { v: 'android', t: 'Android', d: 'MP3, hasta 40 segundos' }]} /></Grupo>

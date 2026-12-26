@@ -2,7 +2,7 @@
 import { abrir, bytes, pdfDe, type Doc } from './documento';
 import { motor } from '../motor/cliente';
 import { peso, plural } from './util';
-import { extension, type Producto } from '../herramientas/catalogo';
+import { extension, tipoDe, type Producto } from '../herramientas/catalogo';
 
 export interface Consejo { id: string; por: string }
 export interface Ficha { doc: Doc; /** varias fotos a la vez */ docs?: Doc[]; datos: string[]; consejos: Consejo[] }
@@ -30,7 +30,15 @@ async function miraSonido(doc: Doc): Promise<Ficha> {
   const mas: Consejo[] = [{ id: 'a-cortar', por: 'Quédate con el trozo que quieres' }, { id: 'a-texto', por: 'Si hay alguien hablando, léelo en vez de oírlo' }, { id: 'a-ruido', por: 'Quita el zumbido y el ruido de la calle' }, { id: 'a-silencios', por: 'Pliega las pausas y ahorra tiempo' }, { id: 'a-tono', por: 'Haz un tono para tu móvil' }];
   for (const m of mas) if (c.length < 5) c.push(m); return { doc, datos, consejos: c };
 }
+/** De un vídeo: medidas, duración y lo que pide a gritos. */
+async function miraVideo(doc: Doc): Promise<Ficha> {
+  const { infoV, tieneSonido } = await import('../video/video'), { minutos } = await import('../sonido/sonido'), i = infoV(doc), e = extension(doc.nombre), son = tieneSonido(doc), c: Consejo[] = [], datos = [minutos(i.dur), `${i.w} × ${i.h}`, peso(doc.peso)];
+  if (doc.peso > 1.6e7) c.push({ id: 'v-comprimir', por: `Pesa ${peso(doc.peso)}: hazlo caber en un chat o un correo` }); if (i.f !== 'mp4' || i.codec !== 'avc') c.push({ id: 'v-convertir', por: `Los ${e.toUpperCase()} no se abren en todas partes; un MP4, sí` }); if (i.dur < 12) c.push({ id: 'v-gif', por: 'Es cortito: queda bien en bucle' });
+  const mas: Consejo[] = [{ id: 'v-cortar', por: 'Quédate con los trozos buenos' }, ...(son ? [{ id: 'a-video', por: 'Quédate solo con su sonido' }] : []), ...(i.w > i.h ? [{ id: 'v-encuadre', por: 'Hazlo vertical para las redes' }] : []), ...(son ? [{ id: 'v-subtitulos', por: 'Si hay alguien hablando, ponle subtítulos' }, { id: 'v-sonido', por: 'Quítale el sonido o ponle música' }] : [{ id: 'v-sonido', por: 'No tiene sonido: ponle música' }]), { id: 'v-fotogramas', por: 'Saca una foto del mejor momento' }];
+  for (const m of mas) if (c.length < 5) c.push(m); return { doc, datos, consejos: c };
+}
 export async function mira(f: File, p: Producto = 'docs'): Promise<Ficha> {
+  if (p !== 'audio' && tipoDe(f.name, f.type) === 'video') try { return await miraVideo(await abrir(f, f.name, { video: true })); } catch (e) { if (p === 'video') throw e; /* no se ve, pero igual se oye */ }
   const doc = await abrir(f, f.name, { conBloqueo: true }), c: Consejo[] = [], datos = [peso(doc.peso)];
   if (doc.tipo === 'audio' || doc.tipo === 'video') return miraSonido(doc);
   if (doc.tipo === 'imagen' && p === 'img') return miraFoto(doc);

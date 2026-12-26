@@ -1,87 +1,9 @@
-// El hilo del sonido: abre cualquier formato por trozos, monta el plan, lo transforma y lo guarda. Nunca tiene el archivo entero en memoria.
-import '../nucleo/antiguos';
-import { ADTS, AudioSample, AudioSampleSink, AudioSampleSource, BlobSource, BufferTarget, EncodedAudioPacketSource, EncodedPacketSink, FlacOutputFormat, FLAC, Input, MATROSKA, Mp3OutputFormat, MP3, MP4, Mp4OutputFormat, MPEG_TS, OGG, OggOutputFormat, Output, QTFF, WAVE, WEBM, type AudioCodec, type InputAudioTrack, type MetadataTags, type OutputFormat } from 'mediabunny';
-import { respaldo } from './respaldo';
-import { canales, estira, junta, limpiador, nivelador, remuestrea, sonoridad, volumen, type Proceso } from './procesos';
-import { perfil, sinFondo, type Perfil } from './fondo';
-import { PASOS, dura, lineal, type Bloque, type Etiquetas, type Guardar, type Info, type Plan } from './tipos';
-export type Av = (f: number | null, x?: unknown) => void;
-export type Origen = [id: string, datos: Blob | { c: Float32Array[]; sr: number }, nombre: string];
-let raiz = '';
-interface Fuente { info: Info; /** muestras seguidas desde `a` segundos */ lee(a: number): AsyncGenerator<Bloque>; pista?: InputAudioTrack }
-const fuentes = new Map<string, Promise<Fuente>>();
-const corta = (b: Bloque, a: number, z = b.n): Bloque => ({ n: z - a, c: b.c.map((x) => x.subarray(a, z)) });
-const vacio = (ch: number, n: number): Bloque => ({ n, c: Array.from({ length: ch }, () => new Float32Array(n)) });
-
-const enMemoria = (c: Float32Array[], sr: number, codec: string, bytes: number, tags: Etiquetas = {}): Fuente => { const n = c[0]?.length ?? 0; if (!n) throw new Error('vacio'); return { info: { dur: n / sr, sr, ch: c.length, codec, kbps: Math.round((bytes * 8 * sr) / n / 1000), video: false, tags }, async *lee(a) { for (let i = Math.max(0, Math.round(a * sr)); i < n; i += 16384) { const z = Math.min(n, i + 16384); yield { n: z - i, c: c.map((x) => x.subarray(i, z)) }; } } }; };
-async function abreFuente([, d, nombre]: Origen): Promise<Fuente> {
-  if (!(d instanceof Blob)) return enMemoria(d.c, d.sr, 'pcm', d.c.length * d.c[0].length * 2);
-  await respaldo(); const cab = new Uint8Array(await d.slice(0, 16).arrayBuffer()), tx = String.fromCharCode(...cab), todo = async () => new Uint8Array(await d.arrayBuffer());
-  if (tx.startsWith('#!AMR')) { const r = await (await import('@audio/decode-amr')).default(await todo()); return enMemoria(r.channelData, r.sampleRate, 'amr', d.size); }
-  if (cab[0] === 0x30 && cab[1] === 0x26 && cab[2] === 0xb2) { const r = await (await import('@audio/decode-wma')).default(await todo()); return enMemoria(r.channelData, r.sampleRate, 'wma', d.size); }
-  if (tx.startsWith('FORM') && /AIF[FC]/.test(tx)) { const r = (await import('@audio/decode-aiff')).default(await todo()); return enMemoria(r.channelData, r.sampleRate, 'aiff', d.size); }
-  if (tx.startsWith('caff')) { const r = await (await import('@audio/decode-caf')).default(await todo()); return enMemoria(r.channelData, r.sampleRate, 'caf', d.size); }
-  const inp = new Input({ source: new BlobSource(d), formats: [MP4, QTFF, MATROSKA, WEBM, MP3, WAVE, OGG, FLAC, ADTS, MPEG_TS] }); let pista: InputAudioTrack | null; try { pista = await inp.getPrimaryAudioTrack(); } catch (e) { if (/dispos/i.test(String(e))) throw e; throw new Error('formato ' + nombre); } if (!pista) throw new Error('mudo'); 
-  let codec = await pista.getCodec(); if (codec === 'ac3' || codec === 'eac3') (await import('@mediabunny/ac3')).registerAc3Decoder(); if (!codec || !(await pista.canDecode())) throw new Error('codec ' + (codec ?? ''));
-  const [sr, ch, video, t0] = await Promise.all([pista.getSampleRate(), pista.getNumberOfChannels(), inp.getPrimaryVideoTrack().then((v) => !!v, () => false), pista.getFirstTimestamp()]), ini = Math.max(0, t0), fin = (await pista.getDurationFromMetadata().catch(() => null)) ?? (await pista.computeDuration()), dur = Math.max(0.01, fin - ini), tags: Etiquetas = {};
-  try { const m = await inp.getMetadataTags(); if (m.title) tags.titulo = m.title; if (m.artist) tags.autor = m.artist; if (m.album) tags.album = m.album; const im = m.images?.find((x) => x.kind === 'coverFront') ?? m.images?.[0]; if (im && im.data.length < 4e6) tags.caratula = { data: im.data, mimeType: im.mimeType }; } catch { /* sin etiquetas */ }
-  let kbps = Math.round((d.size * 8) / dur / 1000); if (video || kbps > 400) try { const e = await pista.computePacketStats(300); kbps = Math.round(e.averageBitrate / 1000); } catch { /* se queda la del archivo */ }
-  const sumidero = new AudioSampleSink(pista);
-  return { pista, info: { dur, sr, ch, codec: codec.startsWith('pcm') || codec.endsWith('law') ? 'pcm' : codec, kbps, video, tags }, async *lee(a) {
-    let k = Math.max(0, Math.round(a * sr)); // próxima muestra que toca entregar
-    for await (const s of sumidero.samples(a + ini - (a > 0 ? 0.001 : 0))) { try { const r = s.sampleRate / sr, n = s.numberOfFrames, en = Math.round((s.timestamp - ini) * sr); let b: Bloque = { n, c: Array.from({ length: s.numberOfChannels }, (_, i) => { const o = new Float32Array(n); s.copyTo(o, { planeIndex: i, format: 'f32-planar' }); return o; }) }; if (r !== 1) { const q = remuestrea(s.sampleRate, sr, b.c.length), x = q.pasa(b), y = q.fin(); b = junta([x, y], b.c.length); }
-      if (b.c.length !== ch) b = canales(b, ch); let d = en - k; if (Math.abs(d) <= sr * 0.003) d = 0; if (d > 0) { let f = Math.min(d, sr * 600); while (f > 0) { const m = Math.min(f, 16384); yield vacio(ch, m); f -= m; k += m; } } if (d < 0) { if (-d >= b.n) continue; b = corta(b, -d); } yield b; k += b.n; } finally { s.close(); } }
-  } };
-}
-const abre = (o: Origen) => { let p = fuentes.get(o[0]); if (!p) { p = abreFuente(o); fuentes.set(o[0], p); p.catch(() => fuentes.delete(o[0])); } return p; };
-
-/** Lee tramos de una fuente sin volver a empezar cuando el siguiente queda cerca (quitar silencios son cientos de tramos). */
-class Lector {
-  it: AsyncGenerator<Bloque> | null = null; k = 0; resto: Bloque | null = null; constructor(public f: Fuente) {}
-  async *tramo(a: number, b: number): AsyncGenerator<Bloque> { const { sr, ch } = this.f.info; let de = Math.round(a * sr); const a1 = Math.round(b * sr); if (!this.it || de < this.k || de - this.k > sr * 20) { await this.it?.return(undefined); this.it = this.f.lee(a); this.k = de; this.resto = null; } while (de < a1) { let x = this.resto; this.resto = null; if (!x) { const r = await this.it.next(); if (r.done) { yield vacio(ch, Math.min(a1 - de, sr)); de += Math.min(a1 - de, sr); if (de < a1) continue; this.it = null; return; } x = r.value; } if (this.k + x.n <= de) { this.k += x.n; continue; } if (this.k < de) { x = corta(x, de - this.k); this.k = de; } const m = Math.min(x.n, a1 - de); if (m < x.n) this.resto = corta(x, m); this.k += m; de += m; yield corta(x, 0, m); } }
-  cierra() { void this.it?.return(undefined); this.it = null; }
-}
-const perfiles = new Map<string, Perfil>(), clavePartes = (p: Plan) => JSON.stringify(p.partes);
-async function mejor(p: Plan, os: Origen[]) { const fs = new Map<string, Fuente>(); for (const o of os) if (p.partes.some((x) => x.d === o[0])) fs.set(o[0], await abre(o)); const is = [...fs.values()].map((f) => f.info), srs = is.map((i) => i.sr); return { fs, sr: p.ruido?.modo === 'voz' ? 48000 : p.sr ?? Math.min(48000, Math.max(...srs)), ch: (p.ch ?? Math.min(2, Math.max(...is.map((i) => i.ch)))) as 1 | 2 }; }
-/** Pega las partes una tras otra, con huecos, mezclas y entradas y salidas suaves. */
-async function* pega(p: Plan, fs: Map<string, Fuente>, sr: number, ch: number, desde: number): AsyncGenerator<Bloque> {
-  const ls = new Map<string, Lector>(), lec = (d: string) => { let l = ls.get(d); if (!l) ls.set(d, (l = new Lector(fs.get(d)!))); return l; }; let t = 0, guardada: Bloque | null = null;
-  try { for (let i = 0; i < p.partes.length; i++) {
-    const x = p.partes[i], l = x.b - x.a, an = p.partes[i - 1], sg = p.partes[i + 1], c0 = i ? Math.min(x.cruce ?? 0, l, an.b - an.a) : 0, c1 = sg ? Math.min(sg.cruce ?? 0, l, sg.b - sg.a) : 0, h = i ? x.hueco ?? 0 : 0;
-    if (h > 0) { let q = Math.round(Math.max(0, Math.min(h, t + h - desde)) * sr); if (t + h <= desde) q = 0; while (q > 0) { const m = Math.min(q, 16384); yield vacio(ch, m); q -= m; } t += h; } t -= c0; const salto = Math.max(0, desde - t); t += l; if (salto >= l - 1e-6) { guardada = null; continue; }
-    const n = Math.round(l * sr), n0 = Math.round(salto * sr), nc0 = Math.round(c0 * sr), nc1 = Math.round(c1 * sr), f = fs.get(x.d)!, seg = (v: number | undefined, corte: boolean) => Math.round(Math.max(v ?? 0, corte ? 0.004 : 0) * sr), en = Math.min(n, seg(x.entra, x.a > 0.001 && !c0)), sa = Math.min(n, seg(x.sale, x.b < f.info.dur - 0.05 && !c1)), g = lineal(x.gana ?? 0), rm = remuestrea(f.info.sr, sr, ch); let k = n0, ret: Bloque[] = [], nr = 0; const mezcla = salto === 0 ? guardada : null; guardada = null;
-    const trata = (b: Bloque): Bloque => { if (k + b.n > n) b = corta(b, 0, Math.max(0, n - k)); if (!b.n) return b; const toca = g !== 1 || k < en || k + b.n > n - sa || (k < nc0 && !!mezcla); if (toca) b = { n: b.n, c: b.c.map((q, c) => { const o = new Float32Array(b.n); for (let j = 0; j < b.n; j++) { const y = k + j; let v = q[j] * g; if (y < en) v *= Math.sin(((y / en) * Math.PI) / 2) ** 2; if (y >= n - sa) v *= Math.sin((((n - y) / sa) * Math.PI) / 2) ** 2; if (y < nc0 && mezcla) { const u = (y / nc0) * Math.PI / 2; v = v * Math.sin(u) + (mezcla.c[c][y] ?? 0) * Math.cos(u); } o[j] = v; } return o; }) }; k += b.n; return b; };
-    const da = function* (b: Bloque): Generator<Bloque> { if (!b.n) return; if (!nc1) { yield b; return; } ret.push(b); nr += b.n; if (nr > nc1 + sr) { const q = junta(ret, ch); yield corta(q, 0, nr - nc1); ret = [{ n: nc1, c: q.c.map((z) => z.slice(nr - nc1)) }]; nr = nc1; } };
-    for await (const b of lec(x.d).tramo(x.a + salto, x.b)) yield* da(trata(rm.pasa(canales(b, ch)))); yield* da(trata(rm.fin())); if (k < n) yield* da(trata(vacio(ch, n - k)));
-    if (nc1) { const q = junta(ret, ch), m = Math.max(0, nr - nc1); if (m) yield corta(q, 0, m); guardada = corta(q, m); }
-  } } finally { ls.forEach((l) => l.cierra()); }
-}
-/** El plan entero ya transformado, desde el segundo `t0` del resultado. */
-async function monta(p: Plan, os: Origen[], t0 = 0) {
-  const { fs, sr, ch } = await mejor(p, os), vel = p.vel ?? 1, total = dura(p), ps: Proceso[] = [];
-  if (p.ruido && p.ruido.k > 0) { if (p.ruido.modo === 'voz') ps.push(await limpiador(ch, p.ruido.k)); else { const k = clavePartes(p) + sr; let pf = perfiles.get(k); if (!pf) { const m = perfil(); let n = 0; for await (const b of pega(p, fs, sr, ch, 0)) { m.pasa(b); n += b.n; if (n > sr * 600) break; } pf = m.mide(); perfiles.clear(); perfiles.set(k, pf); } ps.push(sinFondo(ch, p.ruido.k, pf)); } }
-  if (p.nivela) ps.push(nivelador(sr, ch, p.nivela));
-  if (p.cinta && vel !== 1) ps.push(remuestrea(Math.round(sr * vel), sr, ch)); else if (vel !== 1 || p.tono) ps.push(await estira(raiz, sr, ch, vel, p.tono ?? 0));
-  if (p.gana || p.limita) ps.push(volumen(sr, ch, lineal(p.gana ?? 0), p.limita !== false));
-  let k = Math.round(t0 * sr); const N = Math.round(total * sr), en = Math.round((p.entra ?? 0) * sr), sa = Math.round((p.sale ?? 0) * sr);
-  const fin = (b: Bloque): Bloque => { if (k + b.n > N) b = corta(b, 0, Math.max(0, N - k)); if ((en && k < en) || (sa && k + b.n > N - sa)) b = { n: b.n, c: b.c.map((q) => { const o = new Float32Array(b.n); for (let j = 0; j < b.n; j++) { const y = k + j; let v = q[j]; if (y < en) v *= Math.sin(((y / en) * Math.PI) / 2) ** 2; if (y >= N - sa) v *= Math.sin(((N - y) / sa) * Math.PI / 2) ** 2; o[j] = v; } return o; }) }; k += b.n; return b; };
-  async function* sale(): AsyncGenerator<Bloque> { try { for await (let b of pega(p, fs, sr, ch, t0 * vel)) { for (const x of ps) { if (!b.n) break; b = x.pasa(b); } b = fin(b); if (b.n) yield b; if (k >= N) return; } for (let i = 0; i < ps.length; i++) { let b = ps[i].fin(); for (let j = i + 1; j < ps.length; j++) if (b.n) b = ps[j].pasa(b); b = fin(b); if (b.n) yield b; } } finally { ps.forEach((x) => x.suelta?.()); } }
-  return { sr, ch, total, bloques: sale() };
-}
-const respira = () => new Promise<void>((r) => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); r(); }; c.port2.postMessage(0); });
-const KB = [32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320], SR = [48000, 44100, 32000, 24000, 22050, 16000, 12000, 11025, 8000];
-const etiqueta = (t?: Etiquetas): MetadataTags => ({ ...(t?.titulo && { title: t.titulo }), ...(t?.autor && { artist: t.autor }), ...(t?.album && { album: t.album }), ...(t?.caratula && { images: [{ data: t.caratula.data, mimeType: t.caratula.mimeType, kind: 'coverFront' as const }] }) });
-interface Escribe { da(b: Bloque): Promise<void>; fin(): Promise<Blob> }
-async function escribano(g: Guardar, sr: number, ch: number): Promise<Escribe> {
-  if (g.f === 'wav') { const B = (g.bits ?? 16) / 8, ps: Blob[] = []; let xs: Uint8Array[] = [], n = 0, m = 0; const junto = () => { if (xs.length) ps.push(new Blob(xs as BlobPart[])); xs = []; m = 0; }; return { async da(b) { const o = new Uint8Array(b.n * ch * B), v = new DataView(o.buffer); let j = 0; for (let i = 0; i < b.n; i++) for (let c = 0; c < ch; c++) { let x = Math.max(-1, Math.min(1, b.c[c][i])); if (B === 2) { x = x * 32767 + Math.random() - Math.random(); v.setInt16(j, Math.max(-32768, Math.min(32767, Math.round(x))), true); } else { const q = Math.round(x * 8388607); o[j] = q; o[j + 1] = q >> 8; o[j + 2] = q >> 16; } j += B; } xs.push(o); n += o.length; m += o.length; if (m > 8 << 20) junto(); if (n > 4.2e9) throw new Error('memory'); }, async fin() { junto(); const h = new DataView(new ArrayBuffer(44)), s = (i: number, t: string) => [...t].forEach((c, k) => h.setUint8(i + k, c.charCodeAt(0))); s(0, 'RIFF'); h.setUint32(4, 36 + n, true); s(8, 'WAVEfmt '); h.setUint32(16, 16, true); h.setUint16(20, 1, true); h.setUint16(22, ch, true); h.setUint32(24, sr, true); h.setUint32(28, sr * ch * B, true); h.setUint16(32, ch * B, true); h.setUint16(34, B * 8, true); s(36, 'data'); h.setUint32(40, n, true); return new Blob([h.buffer, ...ps, ...(n & 1 ? [new Uint8Array(1)] : [])], { type: 'audio/wav' }); } }; }
-  if (g.f === 'ogg') { const { createOggEncoder } = await import('wasm-media-encoders'), e = await createOggEncoder(), k = ((g.kbps ?? 128) / ch) * (44100 / Math.max(22050, sr)) * (ch === 1 ? 0.92 : 1), q = [[22, -1], [32, 0], [40, 1], [48, 2], [56, 3], [64, 4], [80, 5], [96, 6], [112, 7], [128, 8], [160, 9], [250, 10]]; let v = 10; for (let i = 0; i < q.length; i++) if (k <= q[i][0]) { v = i ? q[i - 1][1] + (k - q[i - 1][0]) / (q[i][0] - q[i - 1][0]) : 0; break; } e.configure({ sampleRate: sr, channels: ch as 1 | 2, vbrQuality: Math.max(0, v) }); const ps: Uint8Array[] = []; return { async da(b) { for (let i = 0; i < b.n; i += 8192) { const x = corta(b, i, Math.min(b.n, i + 8192)), o = e.encode(x.c); if (o.length) ps.push(o.slice()); } }, async fin() { ps.push(e.finalize().slice()); return new Blob(ps as BlobPart[], { type: 'audio/ogg' }); } }; }
-  let codec: AudioCodec, format: OutputFormat, type: string; if (g.f === 'mp3') { (await import('@mediabunny/mp3-encoder')).registerMp3Encoder(); codec = 'mp3'; format = new Mp3OutputFormat(); type = 'audio/mpeg'; } else if (g.f === 'flac') { (await import('@mediabunny/flac-encoder')).registerFlacEncoder(); codec = 'flac'; format = new FlacOutputFormat(); type = 'audio/flac'; } else { (await import('@mediabunny/aac-encoder')).registerAacEncoder(); codec = 'aac'; format = new Mp4OutputFormat({ fastStart: 'in-memory' }); type = 'audio/mp4'; }
-  const target = new BufferTarget(), out = new Output({ format, target }), src = new AudioSampleSource({ codec, ...(codec !== 'flac' && { bitrate: (g.kbps ?? 192) * 1000 }) }); out.addAudioTrack(src); if (g.tags) out.setMetadataTags(etiqueta(g.tags)); await out.start(); let k = 0;
-  return { async da(b) { for (let i = 0; i < b.n; i += 16384) { const x = corta(b, i, Math.min(b.n, i + 16384)), d = new Float32Array(x.n * ch); for (let c = 0; c < ch; c++) d.set(x.c[c], c * x.n); const s = new AudioSample({ data: d, format: 'f32-planar', numberOfChannels: ch, sampleRate: sr, timestamp: k / sr }); k += x.n; await src.add(s); s.close(); } }, async fin() { await out.finalize(); return new Blob([target.buffer!], { type }); } };
-}
-/** Solo se guarda a frecuencias y tasas que cada formato admite. */
-export function admite(g: Guardar, sr: number, ch: number) { let k = g.kbps ?? 192, s = SR.includes(sr) ? sr : SR.find((x) => x <= sr) ?? 48000; if (g.f === 'mp3') { if (k < 64 && s > 24000) s = k < 40 && ch === 2 ? 22050 : 24000; if (s < 32000) k = Math.min(k, 160); if (s < 16000) k = Math.min(k, 64); k = KB.reduce((a, x) => (Math.abs(x - k) < Math.abs(a - k) ? x : a)); } else if (g.f === 'm4a' || g.f === 'm4r') { k = Math.min(k, Math.floor((s * 6 * ch) / 1000)); if (k / ch < 32 && s > 24000) s = 24000; } else if (g.f === 'wav' || g.f === 'flac') s = Math.min(48000, sr); return { k, s }; }
-
+// El hilo del sonido: lo que se le puede pedir desde la página.
+import { BufferTarget, EncodedAudioPacketSource, EncodedPacketSink, FlacOutputFormat, Mp3OutputFormat, Mp4OutputFormat, OggOutputFormat, Output, type OutputFormat } from 'mediabunny';
+import { abre, admite, enRaiz, escribano, etiqueta, fuentes, mejor, monta, respira, type Av, type Origen } from './motor';
+import { canales, junta, remuestrea, sonoridad } from './procesos';
+import { PASOS, type Bloque, type Etiquetas, type Guardar, type Info, type Plan } from './tipos';
+export type { Av, Origen };
 const vivos = new Map<number, { sigue: () => void; para: boolean; n: number }>();
 const api = {
   async info(o: Origen, _av: Av): Promise<Info> { return (await abre(o)).info; },
@@ -110,4 +32,4 @@ const api = {
   async olvida(id: string, _av: Av) { fuentes.delete(id); },
 };
 export type ApiSonido = typeof api;
-self.onmessage = async ({ data }: MessageEvent) => { if (data.raiz) { raiz = data.raiz; return; } const { id, fn, a } = data; try { const r = await (api as any)[fn](...a, (av: number | null, x?: unknown) => (postMessage as any)({ id, av, x })); (postMessage as any)({ id, r }); } catch (e) { (postMessage as any)({ id, e: String((e as Error)?.message ?? e) }); } };
+self.onmessage = async ({ data }: MessageEvent) => { if (data.raiz) { enRaiz(data.raiz); return; } const { id, fn, a } = data; try { const r = await (api as any)[fn](...a, (av: number | null, x?: unknown) => (postMessage as any)({ id, av, x })); (postMessage as any)({ id, r }); } catch (e) { (postMessage as any)({ id, e: String((e as Error)?.message ?? e) }); } };

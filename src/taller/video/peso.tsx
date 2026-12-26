@@ -1,0 +1,56 @@
+// Comprimir y convertir: que quepa y que se abra.
+import { useState } from 'preact/hooks';
+import type { Props, Taller } from '../tipos';
+import { abrir, type Doc } from '../../nucleo/documento';
+import { peso } from '../../nucleo/util';
+import { Cartas, Contador, Dialogo, Grupo, Nota, Tiras, avisar, preguntar } from '../../ui/piezas';
+import { Cortina } from '../../ui/Fotos';
+import { Icono } from '../../ui/Icono';
+import type { Suena } from '../../ui/Tira';
+import { cartel, infoV, tieneSonido, trabajoV } from '../../video/video';
+import { kbpsBuena, par, type GuardaV, type InfoV, type PlanV } from '../../video/tipos';
+import { MesaVideo, aVideo, enteroV, guardaDeV, haz, loteV, useCualV, useWebm, videos } from './comun';
+
+// ───────── Comprimir
+interface OP { modo: 'buena' | 'media' | 'mini' | 'tope'; tope: number; f: 'mp4' | 'webm' }
+interface Aprieta { w: number; h: number; fps: number; g: GuardaV; igual: boolean; corto: boolean; ch1: boolean }
+const LADOS = [2160, 1440, 1080, 720, 540, 480, 360, 270];
+function aprieta(d: Doc, op: OP): Aprieta {
+  const i = infoV(d), son = tieneSonido(d), corto = Math.min(i.w, i.h), a = (lado: number) => { const e = Math.min(1, lado / corto); return { w: par(i.w * e), h: par(i.h * e) }; };
+  if (op.modo === 'tope') { const total = (op.tope * 8 * 0.955) / i.dur, ak = !son ? 0 : total > 900 ? 128 : total > 350 ? 80 : 48, k = Math.max(40, total - ak - 4), fps = Math.min(i.fps, k < 1200 ? 30 : 60), lado = LADOS.find((l) => l <= corto * 1.01 && kbpsBuena(a(l).w, a(l).h, fps) * 0.3 <= k) ?? Math.min(corto, 270), m = a(lado >= corto * 0.95 ? corto : lado); return { ...m, fps, g: { f: op.f, kbps: Math.round(Math.min(k, kbpsBuena(m.w, m.h, fps) * 1.3)), akbps: ak }, igual: d.peso <= op.tope * 1000, corto: total < 110, ch1: ak <= 48 }; }
+  const [lado, q, ak, tf] = ({ buena: [1080, 0.62, 128, 60], media: [720, 0.5, 96, 30], mini: [480, 0.42, 64, 30] } as const)[op.modo], m = a(lado), fps = Math.min(i.fps, tf), k = Math.round(Math.min(kbpsBuena(m.w, m.h, fps) * q, i.kbps * (op.modo === 'buena' ? 0.75 : op.modo === 'media' ? 0.55 : 0.4))); return { ...m, fps, g: { f: op.f, kbps: Math.max(90, k), akbps: son ? Math.min(ak, Math.max(48, i.sonido?.kbps ?? 128)) : 0 }, igual: false, corto: false, ch1: false };
+}
+const saldra = (d: Doc, op: OP) => { const a = aprieta(d, op); return a.igual ? d.peso : Math.min(d.peso, ((a.g.kbps + (a.g.akbps ?? 0)) * infoV(d).dur * 1000) / 8); };
+const planP = (d: Doc, a: Aprieta): PlanV => { const p = enteroV(d, { w: a.w, h: a.h }); return { ...p, fps: a.fps < infoV(d).fps - 0.5 ? a.fps : undefined, sonido: p.sonido && a.ch1 ? { ...p.sonido, ch: 1 } : p.sonido }; };
+/** Un segundo ya comprimido, para comparar a ojo sin esperar al vídeo entero. */
+function Muestra({ d, op, s }: { d: Doc; op: OP; s: { current: Suena | null } }) {
+  const [va, pon] = useState(false), a = aprieta(d, op), ve = async () => { pon(true); s.current?.para(); try { const { dur } = infoV(d), t = Math.min(Math.max(0, (s.current?.t.peek() ?? 0) - 0.4), Math.max(0, dur - 1)), p = planP(d, a), r = await trabajoV().guarda({ ...p, partes: [{ d: d.id, a: t, b: Math.min(dur, t + 1) }], sonido: null }, [cartel(d)], [], a.g, []), [x] = await trabajoV().fotos(['m', r.b], [Math.min(0.6, dur / 2)], { type: 'image/png', q: 1, lado: 0 }), [y] = await trabajoV().fotos(cartel(d), [t + Math.min(0.6, dur / 2)], { type: 'image/png', q: 1, lado: 1920 }), doc = await abrir(y.b, 'original.png'); await preguntar<boolean>((si) => <Dialogo titulo="Así queda la imagen" cierra={() => si(null)} ancha><div class="compara-foto"><Cortina doc={doc} despues={x.b} rotulos={['Original', 'Comprimido']} /></div></Dialogo>); } catch (e) { console.warn(e); avisar('No se ha podido preparar la muestra.', { mal: true }); } finally { pon(false); } };
+  return <button class="boton mesa" disabled={va || a.igual} onClick={ve}><Icono n={va ? 'girad' : 'comparar'} t={20} clase={va ? 'girando' : ''} />Ver cómo queda</button>;
+}
+const MesaP = (p: Props<OP>) => { const [d, pon] = useCualV(p.docs), s = { current: null as Suena | null }, a = aprieta(d, p.op), i = infoV(d); return <MesaVideo p={p} d={d} pon={pon} plan={PLAN(d)} cab={<span><b>{peso(saldra(d, p.op))}</b> en vez de {peso(d.peso)}{!a.igual && Math.min(a.w, a.h) < Math.min(i.w, i.h) - 4 ? ` · ${a.w} × ${a.h}` : ''}</span>} pie={(x) => `${peso(x.peso)} → ${peso(saldra(x, p.op))}`} alSonar={(x) => { s.current = x; }} mandos={<Muestra d={d} op={p.op} s={s} />} />; };
+const planes = new Map<string, PlanV>(), PLAN = (d: Doc) => { let p = planes.get(d.id); if (!p) planes.set(d.id, (p = enteroV(d))); return p; };
+const TOPES: [number, string][] = [[10000, '10 MB'], [16000, '16 MB'], [25000, '25 MB'], [100000, '100 MB']];
+const PanelP = ({ docs, op, pon }: Props<OP>) => { const antes = docs.reduce((a, d) => a + d.peso, 0), ahora = docs.reduce((a, d) => a + saldra(d, op), 0), as = docs.map((d) => aprieta(d, op)), webm = useWebm(); return <><div class="grupo ahorro"><div class="ahorro-n"><b>{peso(ahora)}</b><span>de {peso(antes)}</span></div><div class="ahorro-b"><i style={{ width: `${Math.max(2, (ahora / antes) * 100)}%` }} /></div></div>
+  <Grupo><Cartas rotulo="Cuánto apretar" valor={op.modo} pon={(modo) => pon({ modo })} ops={[{ v: 'buena', t: 'Se ve igual', d: 'Hasta 1080p. Para guardar o publicar.' }, { v: 'media', t: 'Equilibrado', d: 'Hasta 720p. Para mandar por el chat.' }, { v: 'mini', t: 'Lo más ligero', d: 'Hasta 480p. Para conexiones lentas.' }, { v: 'tope', t: 'Hasta un peso', d: 'Plego busca el mejor tamaño que cabe.' }]} /></Grupo>
+  {op.modo === 'tope' && <Grupo rotulo="Peso máximo por vídeo"><Tiras rotulo="Peso máximo" valor={op.tope} pon={(tope) => pon({ tope })} ops={TOPES} /><p class="ayuda" style="margin:10px 0 12px">{op.tope === 10000 ? 'Lo que deja Discord sin pagar.' : op.tope === 16000 ? 'Lo que admite WhatsApp como vídeo.' : op.tope === 25000 ? 'Lo que suele admitir el correo.' : op.tope === 100000 ? 'Para nubes y formularios grandes.' : ''}</p><Contador t="Otro (en MB)" v={op.tope / 1000} min={0.5} max={4000} paso={1} pon={(v) => pon({ tope: Math.round(v * 1000) })} />{as.some((a) => a.corto) && <Nota clase="mal">Dura demasiado para ese peso. Se verá mal: córtalo antes o sube el límite.</Nota>}</Grupo>}
+  {op.modo === 'tope' && as.some((a) => a.igual) && <Nota>{as.every((a) => a.igual) ? 'Ya cabe: saldrá tal como está.' : 'Los que ya caben salen como están.'}</Nota>}
+  <Grupo rotulo="Formato"><Tiras rotulo="Formato" valor={op.f} pon={(f) => pon({ f })} ops={[['mp4', 'MP4'], ['webm', 'WebM', !webm]]} /></Grupo></>; };
+export const comprimir: Taller<OP> = {
+  fija: true, ini: () => ({ modo: 'media', tope: 16000, f: 'mp4' }), Mesa: MesaP, Panel: PanelP, etiqueta: (d) => (d.length > 1 ? `Comprimir ${d.length} vídeos` : 'Comprimir'),
+  async hace(docs, op, c) {
+    let iguales = 0; const med: string[] = [], as = await loteV(docs, c, async (d, av) => { const a = aprieta(d, op), queda = () => { iguales++; return { nombre: d.nombre, datos: d.datos }; }; if (a.igual) return queda(); let g = a.g, r = await haz(planP(d, a), [d], g, [], av, c.senal); if (op.modo === 'tope') for (let n = 0; n < 2 && r.b.size > op.tope * 1000; n++) { g = { ...g, kbps: Math.max(30, Math.round(g.kbps * ((op.tope * 1000) / r.b.size) * 0.93 - 2)) }; r = await haz(planP(d, a), [d], g, [], av, c.senal); } if (r.b.size >= d.peso * 0.97) return queda(); med.push(`${r.w} × ${r.h}`); return aVideo(d, r.b, 'ligero', op.f); }, 'Aligerando');
+    const pasa = op.modo === 'tope' && as.some((a) => a.datos.size > op.tope * 1000); return { archivos: as, antes: docs.reduce((a, d) => a + d.peso, 0), titulo: iguales === docs.length ? (docs.length > 1 ? (op.modo === 'tope' ? 'Ya cabían' : 'Ya pesaban muy poco') : op.modo === 'tope' ? 'Ya cabía' : 'Ya pesaba muy poco') : as.length > 1 ? `${videos(as.length)} más ligeros` : 'Vídeo más ligero', nota: pasa ? 'Dura demasiado para caber en ese peso. Esto es lo mínimo con lo que aún se ve.' : iguales === docs.length ? (op.modo === 'tope' ? 'Pesa menos que el tope que has puesto, así que sale como estaba.' : 'Apretarlo más solo lo estropearía, así que sale como estaba.') : med.length === 1 ? `${med[0]} píxeles` : undefined, zip: 'videos-ligeros.zip' };
+  },
+};
+
+// ───────── Convertir
+interface OC { f: 'mp4' | 'mov' | 'webm'; cal: number }
+const VALE: Record<OC['f'], RegExp> = { mp4: /^(avc)$/, mov: /^(avc|hevc)$/, webm: /^(vp8|vp9|av1)$/ }, directo = (i: InfoV, f: OC['f']) => VALE[f].test(i.codec);
+const NOMBRE = { mp4: 'MP4', mov: 'MOV', webm: 'WebM', mkv: 'MKV', ts: 'TS' } as Record<string, string>, deQue = (d: Doc) => { const e = d.nombre.split('.').pop()!.toLowerCase(); return NOMBRE[e] ?? e.toUpperCase(); };
+const MesaC = (p: Props<OC>) => { const [d, pon] = useCualV(p.docs); return <MesaVideo p={p} d={d} pon={pon} plan={PLAN(d)} cab={<span class="cambio-f"><i>{deQue(d)}</i><Icono n="sigue" t={15} g={2.6} /><i class="a">{NOMBRE[p.op.f]}</i></span>} pie={(x) => <span class="cambio-f"><i>{deQue(x)}</i><Icono n="sigue" t={13} g={2.6} /><i class="a">{NOMBRE[p.op.f]}</i></span>} />; };
+const PanelC = ({ docs, op, pon }: Props<OC>) => { const webm = useWebm(), is = docs.map(infoV), rapido = is.filter((i) => directo(i, op.f)).length, ya = docs.every((d) => infoV(d).f === op.f && directo(infoV(d), op.f)); return <><Grupo rotulo="Convertir a"><Cartas rotulo="Convertir a" valor={op.f} pon={(f) => pon({ f })} ops={[{ v: 'mp4', t: 'MP4', d: 'Se abre en todas partes: móvil, tele y redes.' }, { v: 'mov', t: 'MOV', d: 'Para iMovie y Final Cut en Mac.' }, { v: 'webm', t: 'WebM', d: webm ? 'Ligero, para páginas web.' : 'Este navegador no sabe crearlo.', no: !webm }]} /></Grupo>
+  <Grupo>{ya ? <Nota>{docs.length > 1 ? 'Ya están' : 'Ya está'} en {NOMBRE[op.f]}. Si buscas que pese menos, usa Comprimir vídeo.</Nota> : rapido === docs.length ? <Nota icono="rayo">Solo cambia el envoltorio: la imagen sale idéntica y termina en segundos.</Nota> : <Nota>{docs.length > 1 && rapido ? 'Algunos hay que volver a guardarlos' : 'Hay que volver a guardar la imagen'} y eso lleva un rato. Deja esta pestaña abierta.</Nota>}</Grupo>{rapido < docs.length && <Grupo rotulo="Calidad"><Tiras rotulo="Calidad" valor={op.cal} pon={(cal) => pon({ cal })} ops={[[0.55, 'Ligera'], [1, 'Como el original'], [1.7, 'Máxima']]} /></Grupo>}</>; };
+export const convertir: Taller<OC> = {
+  fija: true, ini: (ds) => ({ f: ds.every((d) => infoV(d).f === 'mp4' && infoV(d).codec === 'avc') ? 'mov' : 'mp4', cal: 1 }), Mesa: MesaC, Panel: PanelC, etiqueta: (d, o) => (d.length > 1 ? `Convertir ${d.length} a ${NOMBRE[o.f]}` : `Convertir a ${NOMBRE[o.f]}`),
+  async hace(docs, op, c) { let r = 0; const as = await loteV(docs, c, async (d, av) => { const i = infoV(d); if (directo(i, op.f)) { const b = await trabajoV(av, c.senal).copia(cartel(d), { f: op.f }).catch((e) => { if (c.senal.aborted) throw e; return null; }); if (b) { r++; return aVideo(d, b, '', op.f); } } const p = enteroV(d); return aVideo(d, (await haz(p, [d], guardaDeV(i, op, p.lienzo), [], av, c.senal)).b, '', op.f); }, 'Convirtiendo'); return { archivos: as, titulo: as.length > 1 ? `${videos(as.length)} en ${NOMBRE[op.f]}` : `Tu ${NOMBRE[op.f]} está listo`, nota: r === as.length ? 'La imagen es idéntica a la original.' : undefined, zip: `videos-${op.f}.zip` }; },
+};

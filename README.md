@@ -1,8 +1,8 @@
-<p align="center"><img src="public/iconos/portada-docs.png" alt="Plego Docs" width="400"> <img src="public/iconos/portada-img.png" alt="Plego Img" width="400"> <img src="public/iconos/portada-audio.png" alt="Plego Audio" width="400"> <img src="public/iconos/portada-crear.png" alt="Plego Crear" width="400"></p>
+<p align="center"><img src="public/iconos/portada-docs.png" alt="Plego Docs" width="400"> <img src="public/iconos/portada-img.png" alt="Plego Img" width="400"> <img src="public/iconos/portada-audio.png" alt="Plego Audio" width="400"> <img src="public/iconos/portada-video.png" alt="Plego Vídeo" width="400"> <img src="public/iconos/portada-crear.png" alt="Plego Crear" width="400"></p>
 
 # Plego
 
-Todas las herramientas PDF (**Plego Docs**), de imagen (**Plego Img**) y de audio (**Plego Audio**), y un taller de diseño con plantillas (**Plego Crear**), en el navegador y sin subir los archivos. Funciona en teléfonos y en ordenadores, se puede instalar y sigue funcionando sin conexión.
+Todas las herramientas PDF (**Plego Docs**), de imagen (**Plego Img**), de audio (**Plego Audio**) y de vídeo (**Plego Vídeo**), y un taller de diseño con plantillas (**Plego Crear**), en el navegador y sin subir los archivos. Funciona en teléfonos y en ordenadores, se puede instalar y sigue funcionando sin conexión.
 
 ## Plego Docs
 
@@ -35,6 +35,10 @@ Doce herramientas: cortar, unir, quitar silencios, tono de llamada, grabar, voz 
 
 Abre MP3, WAV, M4A, AAC, OGG, OPUS, FLAC, AIFF, WMA, CAF, AMR y el sonido de casi cualquier vídeo, también en navegadores sin descodificadores propios. La voz a texto usa Whisper con onnxruntime; la red (78 o 250 MB) se descarga la primera vez a través del Worker y se queda en el dispositivo.
 
+## Plego Vídeo
+
+Catorce herramientas: cortar, unir, velocidad, recortar el encuadre, girar, marca y texto, subtítulos (los escribe solo), quitar o poner sonido, grabar pantalla o cámara, sacar fotos, comprimir, convertir, vídeo a GIF y GIF a vídeo. El vídeo es una tira de película que se corta y se pliega. Usa el codificador del propio equipo (WebCodecs) y, cuando basta con cambiar el envoltorio, no toca la imagen.
+
 ## Plego Crear
 
 Hojas de vida, facturas, presentaciones, certificados, tarjetas, invitaciones, carteles, cartas de restaurante, publicaciones, historias y lienzos en blanco, con 82 plantillas. Cada diseño es una plantilla, unos datos y unos cambios a mano: la hoja se vuelve a maquetar cada vez que se escribe, y al cambiar de plantilla los datos se quedan.
@@ -57,9 +61,10 @@ npx wrangler dev --port 8787         # opcional: el servidor, en otra terminal
 
 | Carpeta | Qué hay |
 |---|---|
-| `src/herramientas` | Las listas de herramientas de Docs, Img, Audio y Crear: nombres, textos, pasos y consejos |
-| `src/taller` | La pantalla de cada herramienta (las de imagen, en `src/taller/img`; las de audio, en `src/taller/audio`) |
+| `src/herramientas` | Las listas de herramientas de Docs, Img, Audio, Vídeo y Crear: nombres, textos, pasos y consejos |
+| `src/taller` | La pantalla de cada herramienta (las de imagen, en `src/taller/img`; las de audio, en `src/taller/audio`; las de vídeo, en `src/taller/video`) |
 | `src/crear` | Plego Crear: plantillas, maquetación, editor y PDF |
+| `src/video` | Motor de vídeo: abrir, montar, componer cada fotograma, guardar, copiar sin recodificar y GIF |
 | `src/sonido` | Motor de audio: abrir, montar, transformar, escuchar, guardar y pasar la voz a texto |
 | `src/imagen` | Los motores de imagen: códecs, GIF y WebP animados, filtros, inteligencia artificial |
 | `public/modelos` | Los modelos de inteligencia artificial, que se descargan al usarlos |

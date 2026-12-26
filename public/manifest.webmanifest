@@ -1,7 +1,7 @@
 {
   "name": "Plego",
   "short_name": "Plego",
-  "description": "PDF, fotos, audio y diseños, sin subir tus archivos.",
+  "description": "PDF, fotos, audio, vídeo y diseños, sin subir tus archivos.",
   "lang": "es",
   "id": "./",
   "start_url": "./",
@@ -19,12 +19,13 @@
     { "name": "Plego Docs", "url": "./docs", "icons": [{ "src": "iconos/icono-192.png", "sizes": "192x192" }] },
     { "name": "Plego Img", "url": "./img", "icons": [{ "src": "iconos/icono-192.png", "sizes": "192x192" }] },
     { "name": "Plego Audio", "url": "./audio", "icons": [{ "src": "iconos/icono-192.png", "sizes": "192x192" }] },
+    { "name": "Plego Vídeo", "url": "./video", "icons": [{ "src": "iconos/icono-192.png", "sizes": "192x192" }] },
     { "name": "Plego Crear", "url": "./crear", "icons": [{ "src": "iconos/icono-192.png", "sizes": "192x192" }] },
     { "name": "Escanear", "url": "./docs/escanear-pdf", "icons": [{ "src": "iconos/icono-192.png", "sizes": "192x192" }] },
     { "name": "Firmar PDF", "url": "./docs/firmar-pdf", "icons": [{ "src": "iconos/icono-192.png", "sizes": "192x192" }] },
     { "name": "Comprimir PDF", "url": "./docs/comprimir-pdf", "icons": [{ "src": "iconos/icono-192.png", "sizes": "192x192" }] }
   ],
   "share_target": { "action": "./compartir", "method": "POST", "enctype": "multipart/form-data", "params": { "files": [{ "name": "archivos", "accept": ["application/pdf", "image/*", "audio/*", "video/*", ".pdf", ".docx", ".doc", ".xlsx", ".xls", ".pptx", ".ppt"] }] } },
-  "file_handlers": [{ "action": "./docs", "accept": { "application/pdf": [".pdf"] } }, { "action": "./img", "accept": { "image/jpeg": [".jpg", ".jpeg"], "image/png": [".png"], "image/webp": [".webp"], "image/heic": [".heic"] } }, { "action": "./audio", "accept": { "audio/mpeg": [".mp3"], "audio/mp4": [".m4a"], "audio/wav": [".wav"], "audio/ogg": [".ogg", ".opus"], "audio/flac": [".flac"] } }],
+  "file_handlers": [{ "action": "./docs", "accept": { "application/pdf": [".pdf"] } }, { "action": "./img", "accept": { "image/jpeg": [".jpg", ".jpeg"], "image/png": [".png"], "image/webp": [".webp"], "image/heic": [".heic"] } }, { "action": "./video", "accept": { "video/mp4": [".mp4"], "video/quicktime": [".mov"], "video/webm": [".webm"], "video/x-matroska": [".mkv"] } }, { "action": "./audio", "accept": { "audio/mpeg": [".mp3"], "audio/mp4": [".m4a"], "audio/wav": [".wav"], "audio/ogg": [".ogg", ".opus"], "audio/flac": [".flac"] } }],
   "launch_handler": { "client_mode": "focus-existing" }
 }

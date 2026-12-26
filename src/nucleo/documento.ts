@@ -33,7 +33,7 @@ async function buscaCifrado(b: Blob) {
   return false;
 }
 
-export interface OpcionesAbrir { conBloqueo?: boolean; sinRevisar?: boolean }
+export interface OpcionesAbrir { conBloqueo?: boolean; sinRevisar?: boolean; /** para las herramientas de vídeo: interesa la imagen, tenga o no sonido */ video?: boolean }
 export async function abrir(f: File | Blob, nombre = (f as File).name ?? 'documento.pdf', op: OpcionesAbrir = {}): Promise<Doc> {
   let tipo = tipoDe(nombre, f.type);
   if (!tipo) {
@@ -43,6 +43,7 @@ export async function abrir(f: File | Blob, nombre = (f as File).name ?? 'docume
   }
   if (!f.size) throw new Aviso(`«${nombre}» está vacío.`);
   const d: Doc = { id: uid(), nombre, tipo, datos: f, peso: f.size, paginas: signal(tipo === 'imagen' ? 1 : 0), giro: signal(0) };
+  if (tipo === 'video' && op.video) { if (!op.sinRevisar) await (await import('../video/video')).abreV(d); return d; }
   if (tipo === 'audio' || tipo === 'video') { if (!op.sinRevisar) await (await import('../sonido/sonido')).infoDe(d); return d; }
   if (tipo === 'imagen' && !op.sinRevisar && !(await (await import('./fotos')).esImagen(f, nombre))) throw new Aviso(`«${nombre}» no es una imagen o está dañada.`);
   if (tipo !== 'pdf' || op.sinRevisar) return d;

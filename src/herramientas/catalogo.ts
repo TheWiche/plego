@@ -1,17 +1,19 @@
 // Catálogo de herramientas: única fuente de nombres, textos, rutas y relaciones.
 import { HERRAMIENTAS_IMG } from './catalogo-img.ts';
 import { HERRAMIENTAS_AUDIO } from './catalogo-audio.ts';
+import { HERRAMIENTAS_VIDEO } from './catalogo-video.ts';
 import { HERRAMIENTAS_CREAR } from './catalogo-crear.ts';
 /** Varios productos con el mismo taller, cada uno en su dirección. En `/` está la página que los reúne. */
-export type Producto = 'docs' | 'img' | 'audio' | 'crear';
+export type Producto = 'docs' | 'img' | 'audio' | 'video' | 'crear';
 export const PRODUCTOS: Record<Producto, { nombre: string; ruta: string; que: string; lema: string; resumen: string }> = {
   docs: { nombre: 'Plego Docs', ruta: '/docs', que: 'PDF y documentos', lema: 'Todas las herramientas PDF, sin subir tus archivos', resumen: 'Une, divide, comprime, convierte, edita y firma PDF desde el móvil o el ordenador. Gratis, sin registro y sin que tus archivos salgan de tu dispositivo.' },
   img: { nombre: 'Plego Img', ruta: '/img', que: 'Fotos e imágenes', lema: 'Todas las herramientas de imagen, sin subir tus fotos', resumen: 'Comprime, redimensiona, recorta, convierte, amplía y retoca fotos desde el móvil o el ordenador. Gratis, sin registro y sin que tus fotos salgan de tu dispositivo.' },
   audio: { nombre: 'Plego Audio', ruta: '/audio', que: 'Música, voz y sonido', lema: 'Todas las herramientas de audio, sin subir tus grabaciones', resumen: 'Corta, une, convierte, graba, limpia y transcribe audio desde el móvil o el ordenador. Gratis, sin registro y sin que tus grabaciones salgan de tu dispositivo.' },
+  video: { nombre: 'Plego Vídeo', ruta: '/video', que: 'Vídeos, GIF y pantalla', lema: 'Todas las herramientas de vídeo, sin subir tus vídeos', resumen: 'Corta, une, comprime, convierte, subtitula y graba vídeo desde el móvil o el ordenador. Gratis, sin registro y sin que tus vídeos salgan de tu dispositivo.' },
   crear: { nombre: 'Plego Crear', ruta: '/crear', que: 'Diseños con plantilla', lema: 'Diseños que se maquetan solos, sin registro', resumen: 'Hojas de vida, facturas, tarjetas, invitaciones, carteles, publicaciones y presentaciones. Elige una plantilla, escribe lo tuyo y descárgalo en PDF, PNG o JPG. Gratis, sin registro y sin que nada salga de tu dispositivo.' },
 };
 export const TODOS = Object.keys(PRODUCTOS) as Producto[];
-export type Categoria = 'organizar' | 'apdf' | 'desdepdf' | 'editar' | 'proteger' | 'cuidar' | 'entender' | 'medida' | 'forma' | 'formato' | 'crear' | 'cara' | 'tijera' | 'voz' | 'mejorar' | 'formatos' | 'trabajo' | 'celebrar' | 'redes';
+export type Categoria = 'organizar' | 'apdf' | 'desdepdf' | 'editar' | 'proteger' | 'cuidar' | 'entender' | 'medida' | 'forma' | 'formato' | 'crear' | 'cara' | 'tijera' | 'voz' | 'mejorar' | 'formatos' | 'montaje' | 'encuadre' | 'palabra' | 'peso' | 'trabajo' | 'celebrar' | 'redes';
 export type Tipo = 'pdf' | 'imagen' | 'word' | 'powerpoint' | 'excel' | 'html' | 'audio' | 'video';
 
 export interface Herramienta {
@@ -52,11 +54,15 @@ export const CATEGORIAS: Record<Categoria, { nombre: string; frase: string; colo
   voz: { nombre: 'Voz', frase: 'Graba y pásalo a texto', color: 'menta' },
   mejorar: { nombre: 'Mejorar el sonido', frase: 'Más claro, más alto, a tu ritmo', color: 'lila' },
   formatos: { nombre: 'Formato y peso', frase: 'Que se abra y que quepa', color: 'ambar' },
+  montaje: { nombre: 'Cortar y montar', frase: 'Lo bueno junto, lo que sobra fuera', color: 'coral' },
+  encuadre: { nombre: 'Encuadre y marca', frase: 'Derecho, a medida y con tu nombre', color: 'cielo' },
+  palabra: { nombre: 'Poner y sacar', frase: 'Letras, sonido, grabaciones y fotos', color: 'lila' },
+  peso: { nombre: 'Peso y formato', frase: 'Que quepa y que se abra', color: 'ambar' },
   trabajo: { nombre: 'Trabajo y estudios', frase: 'Para presentarte, cobrar y exponer', color: 'cielo' },
   celebrar: { nombre: 'Celebrar y anunciar', frase: 'Para colgar, repartir o invitar', color: 'rosa' },
   redes: { nombre: 'Redes y lienzos', frase: 'Del tamaño que te pidan', color: 'ambar' },
 };
-const DE: Partial<Record<Categoria, Producto>> = { medida: 'img', forma: 'img', formato: 'img', crear: 'img', cara: 'img', tijera: 'audio', voz: 'audio', mejorar: 'audio', formatos: 'audio', trabajo: 'crear', celebrar: 'crear', redes: 'crear' };
+const DE: Partial<Record<Categoria, Producto>> = { medida: 'img', forma: 'img', formato: 'img', crear: 'img', cara: 'img', tijera: 'audio', voz: 'audio', mejorar: 'audio', formatos: 'audio', montaje: 'video', encuadre: 'video', palabra: 'video', peso: 'video', trabajo: 'crear', celebrar: 'crear', redes: 'crear' };
 export const categorias = (p: Producto) => (Object.keys(CATEGORIAS) as Categoria[]).filter((c) => (DE[c] ?? 'docs') === p);
 
 const HERRAMIENTAS_DOCS: Herramienta[] = [
@@ -339,11 +345,11 @@ const HERRAMIENTAS_DOCS: Herramienta[] = [
   },
 ];
 
-export const HERRAMIENTAS: Herramienta[] = [...HERRAMIENTAS_DOCS, ...HERRAMIENTAS_IMG, ...HERRAMIENTAS_AUDIO, ...HERRAMIENTAS_CREAR];
+export const HERRAMIENTAS: Herramienta[] = [...HERRAMIENTAS_DOCS, ...HERRAMIENTAS_IMG, ...HERRAMIENTAS_AUDIO, ...HERRAMIENTAS_VIDEO, ...HERRAMIENTAS_CREAR];
 /** Página central. */
-export const CENTRAL = { titulo: 'Plego · PDF, fotos, audio y diseños, sin subir tus archivos', texto: 'Cuatro talleres en uno: Plego Docs para tus PDF, Plego Img para tus fotos, Plego Audio para tu música y tu voz, y Plego Crear para hacer diseños desde una plantilla. Gratis, sin registro y sin que nada salga de tu dispositivo.' };
+export const CENTRAL = { titulo: 'Plego · PDF, fotos, audio, vídeo y diseños, sin subir tus archivos', texto: 'Cinco talleres en uno: Plego Docs para tus PDF, Plego Img para tus fotos, Plego Audio para tu música y tu voz, Plego Vídeo para tus vídeos, y Plego Crear para hacer diseños desde una plantilla. Gratis, sin registro y sin que nada salga de tu dispositivo.' };
 export const productoDe = (h: Pick<Herramienta, 'slug'>): Producto => h.slug.split('/')[0] as Producto;
-export const herramientas = (p: Producto) => ({ docs: HERRAMIENTAS_DOCS, img: HERRAMIENTAS_IMG, audio: HERRAMIENTAS_AUDIO, crear: HERRAMIENTAS_CREAR })[p];
+export const herramientas = (p: Producto) => ({ docs: HERRAMIENTAS_DOCS, img: HERRAMIENTAS_IMG, audio: HERRAMIENTAS_AUDIO, video: HERRAMIENTAS_VIDEO, crear: HERRAMIENTAS_CREAR })[p];
 export const porId = new Map(HERRAMIENTAS.map((h) => [h.id, h]));
 export const porSlug = new Map(HERRAMIENTAS.map((h) => [h.slug, h]));
 

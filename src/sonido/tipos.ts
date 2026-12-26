@@ -14,6 +14,7 @@ export interface Plan {
   /** 1 = normal */ vel?: number; /** semitonos */ tono?: number; /** el tono cambia con la velocidad, como una cinta */ cinta?: boolean;
   /** iguala partes flojas y fuertes, 0 a 1 */ nivela?: number; /** decibelios */ gana?: number; limita?: boolean;
   entra?: number; sale?: number;
+  /** otro sonido que va por debajo, como una música */ fondo?: Plan;
 }
 export type Formato = 'mp3' | 'm4a' | 'ogg' | 'wav' | 'flac' | 'm4r';
 export interface Guardar { f: Formato; kbps?: number; bits?: 16 | 24; tags?: Etiquetas }

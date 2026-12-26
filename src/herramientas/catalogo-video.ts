@@ -1,0 +1,122 @@
+// Herramientas de Plego Vídeo. Mismo contrato que el catálogo de documentos.
+import type { Herramienta } from './catalogo.ts';
+const V: Herramienta['acepta'] = ['video'];
+export const HERRAMIENTAS_VIDEO: Herramienta[] = [
+  // ───────────── Cortar y montar
+  {
+    id: 'v-cortar', slug: 'video/cortar-video', nombre: 'Cortar vídeo', cat: 'montaje', corto: 'Quédate con los trozos buenos',
+    intro: 'Tu vídeo es una tira de película: córtala por donde quieras y pliega lo que sobra. Lo ves ya cortado antes de guardarlo.',
+    accion: 'Guardar el corte', acepta: V, varios: false,
+    pasos: ['Suelta tu vídeo', 'Corta la película y pliega lo que sobra', 'Descarga el resultado, junto o por trozos'],
+    consejos: ['Puedes quitar trozos de en medio, no solo el principio y el final.', '«Al instante» no toca la imagen: termina en segundos y no pierde calidad.', 'Acerca la película para cortar en el fotograma justo.'],
+    claves: 'cortar recortar trocear partir dividir video trozo fragmento quitar parte principio final trim cut tijeras editar clip acortar', luego: ['v-unir', 'v-comprimir', 'v-gif'],
+  },
+  {
+    id: 'v-unir', slug: 'video/unir-videos', nombre: 'Unir vídeos', cat: 'montaje', corto: 'Varios clips, un solo vídeo',
+    intro: 'Pon los clips en fila, cámbialos de sitio arrastrando y míralos seguidos antes de guardar. No importa que midan distinto o vengan de móviles diferentes.',
+    accion: 'Unir', acepta: V, varios: true,
+    pasos: ['Suelta dos o más vídeos', 'Arrástralos hasta dejarlos en orden', 'Descarga el vídeo ya montado'],
+    consejos: ['Con «Fundido» un clip se deshace en el siguiente, imagen y sonido a la vez.', '«Mismo volumen» evita que uno grite y otro susurre.', 'Los verticales entre apaisados quedan bien con el fondo difuminado.'],
+    claves: 'unir juntar combinar fusionar pegar montar videos clips merge join concatenar transicion fundido montaje', luego: ['v-sonido', 'v-comprimir', 'v-subtitulos'],
+  },
+  {
+    id: 'v-velocidad', slug: 'video/cambiar-velocidad', nombre: 'Cambiar velocidad', cat: 'montaje', corto: 'Cámara lenta o a toda prisa',
+    intro: 'De cuatro veces más lento a ocho veces más rápido. La voz conserva su tono, o suena a ardilla si lo prefieres.',
+    accion: 'Guardar', acepta: V, varios: true,
+    pasos: ['Suelta uno o varios vídeos', 'Mueve la velocidad y mira cómo queda', 'Descárgalos'],
+    consejos: ['La cámara lenta luce más si grabaste a 60 o 120 imágenes por segundo.', 'A 8× una tarde entera cabe en unos minutos.', 'Quita «Mantener el tono» para el efecto ardilla.'],
+    claves: 'velocidad rapido lento camara lenta slow motion acelerar ralentizar timelapse speed ardilla', luego: ['v-cortar', 'v-gif', 'v-sonido'],
+  },
+  // ───────────── Encuadre y marca
+  {
+    id: 'v-encuadre', slug: 'video/recortar-video', nombre: 'Recortar encuadre', cat: 'encuadre', corto: 'Vertical, cuadrado o apaisado',
+    intro: 'Pasa un vídeo apaisado a vertical para Reels, TikTok o Shorts. Elige qué parte se ve, o deja que salga entero con el fondo difuminado.',
+    accion: 'Guardar el encuadre', acepta: V, varios: false,
+    pasos: ['Suelta tu vídeo', 'Elige la forma y coloca el recuadro', 'Descárgalo listo para publicar'],
+    consejos: ['«Se ve entero» no recorta nada: rellena lo de alrededor.', 'En «Libre» puedes quitar bordes negros o un letrero de la esquina.', 'Dale a reproducir para comprobar que nadie se sale del recuadro.'],
+    claves: 'recortar encuadrar vertical horizontal cuadrado reels tiktok shorts stories instagram 9:16 1:1 16:9 crop redimensionar proporcion bordes negros quitar', luego: ['v-subtitulos', 'v-comprimir', 'v-marca'],
+  },
+  {
+    id: 'v-girar', slug: 'video/girar-video', nombre: 'Girar vídeo', cat: 'encuadre', corto: 'Pon derecho lo que salió tumbado',
+    intro: 'Gira o refleja uno o muchos vídeos. Si solo hay que girar, sale en segundos y con la misma calidad.',
+    accion: 'Guardar', acepta: V, varios: true,
+    pasos: ['Suelta tus vídeos', 'Gíralos o ponlos en espejo', 'Descárgalos derechos'],
+    consejos: ['Girar un MP4 o un MOV no toca la imagen: es instantáneo.', '«Espejo» arregla los textos al revés de la cámara de delante.', 'Con varios, gíralos todos de golpe o uno a uno.'],
+    claves: 'girar rotar voltear espejo reflejar enderezar tumbado de lado vertical horizontal rotate flip al reves', luego: ['v-cortar', 'v-encuadre', 'v-comprimir'],
+  },
+  {
+    id: 'v-marca', slug: 'video/marca-de-agua', nombre: 'Marca y texto en vídeo', cat: 'encuadre', corto: 'Tu nombre o tu logotipo encima',
+    intro: 'Escribe un texto o pon tu logotipo y arrástralo sobre el vídeo. Vale para uno o para muchos a la vez.',
+    accion: 'Poner la marca', acepta: V, varios: true,
+    pasos: ['Suelta tus vídeos', 'Escribe o elige el logotipo y colócalo', 'Descárgalos marcados'],
+    consejos: ['Un PNG con fondo transparente es lo mejor para un logotipo.', 'La marca guarda la proporción aunque los vídeos midan distinto.', 'El mosaico cubre todo el vídeo: difícil de borrar.'],
+    claves: 'marca de agua watermark logo logotipo texto firma nombre titulo poner encima video autor copyright', luego: ['v-comprimir', 'v-encuadre', 'v-subtitulos'],
+  },
+  // ───────────── Poner y sacar
+  {
+    id: 'v-subtitulos', slug: 'video/subtitulos', nombre: 'Subtítulos', cat: 'palabra', corto: 'Se escriben solos y los corriges tú',
+    intro: 'Plego escucha el vídeo en tu dispositivo y escribe los subtítulos. Corrígelos, dales estilo y déjalos en la imagen o en un archivo SRT.',
+    accion: 'Poner los subtítulos', acepta: V, varios: false,
+    pasos: ['Suelta un vídeo en el que alguien hable', 'Deja que lo escuche y corrige las frases', 'Descarga el vídeo subtitulado o el SRT'],
+    consejos: ['«Pocas palabras» da el estilo de los vídeos cortos de las redes.', 'Si ya tienes un SRT o un VTT, ábrelo y ponlo en la imagen.', 'Toca el tiempo de una frase para ir a ese momento.'],
+    claves: 'subtitulos subtitular srt vtt captions transcribir texto letras voz frases automaticos quemar pegar rotulos', luego: ['v-encuadre', 'v-comprimir', 'v-marca'],
+    red: 'La primera vez se descarga el motor que escucha (78 MB, o más si eliges «Preciso»). Tu vídeo no se envía a ningún sitio.',
+  },
+  {
+    id: 'v-sonido', slug: 'video/quitar-o-poner-sonido', nombre: 'Quitar o poner sonido', cat: 'palabra', corto: 'Sin sonido, con música o más alto',
+    intro: 'Deja el vídeo mudo, ponle tu música debajo de la voz, cámbiale el sonido entero o sube el que ya tiene.',
+    accion: 'Guardar el vídeo', acepta: V, varios: true,
+    pasos: ['Suelta tu vídeo', 'Elige qué pasa con el sonido', 'Descárgalo'],
+    consejos: ['Quitar el sonido no toca la imagen: tarda segundos.', 'La música se repite sola hasta llenar el vídeo y se apaga al final.', '¿Quieres justo lo contrario? «Vídeo a MP3» se queda solo con el sonido.'],
+    claves: 'quitar sonido mudo silenciar mute musica de fondo poner cancion añadir audio cambiar volumen subir voz', luego: ['v-cortar', 'v-comprimir', 'a-video'],
+  },
+  {
+    id: 'v-grabar', slug: 'video/grabar-pantalla', nombre: 'Grabar pantalla o cámara', cat: 'palabra', corto: 'Con tu voz, y recortado al momento',
+    intro: 'Graba una pestaña, una ventana, toda la pantalla o tu cámara. Al terminar, corta lo que sobre y guárdalo en MP4.',
+    accion: 'Guardar la grabación', acepta: V, varios: false,
+    pasos: ['Elige pantalla o cámara', 'Graba, pausa y sigue cuando quieras', 'Corta lo que sobre y descárgalo'],
+    consejos: ['En el ordenador, marca «Compartir audio» si quieres que se oiga la pestaña.', 'En el móvil se graba con la cámara: los navegadores no dejan grabar su pantalla.', 'Nada se sube: la grabación vive en tu dispositivo.'],
+    claves: 'grabar pantalla camara webcam captura screen recorder grabador tutorial clase presentacion selfie', luego: ['v-subtitulos', 'v-comprimir', 'v-gif'],
+  },
+  {
+    id: 'v-fotogramas', slug: 'video/sacar-fotos', nombre: 'Sacar fotos de un vídeo', cat: 'palabra', corto: 'El fotograma justo, a todo tamaño',
+    intro: 'Para el vídeo donde quieras, avanza fotograma a fotograma y guarda esa imagen. O saca una cada pocos segundos.',
+    accion: 'Guardar las fotos', acepta: V, varios: false,
+    pasos: ['Suelta tu vídeo', 'Elige los momentos', 'Descarga las fotos en JPG o PNG'],
+    consejos: ['Con las flechas avanzas un solo fotograma: busca el que no salga movido.', 'Sale al tamaño real del vídeo, no como una captura de pantalla.', 'Las fotos se pueden retocar después en Plego Img.'],
+    claves: 'sacar fotos imagenes fotogramas frames captura extraer miniatura portada video a jpg png screenshot', luego: ['i-editor', 'i-ampliar', 'jpg-a-pdf'],
+  },
+  // ───────────── Peso y formato
+  {
+    id: 'v-comprimir', slug: 'video/comprimir-video', nombre: 'Comprimir vídeo', cat: 'peso', corto: 'Que quepa en el correo o el chat',
+    intro: 'Haz que tus vídeos pesen mucho menos sin que se note, o pide un peso máximo y Plego busca el mejor tamaño que cabe.',
+    accion: 'Comprimir', acepta: V, varios: true,
+    pasos: ['Suelta tus vídeos', 'Elige cuánto apretar o hasta qué peso', 'Descárgalos más ligeros'],
+    consejos: ['Toca «Ver cómo queda» para comparar un segundo antes de empezar.', 'Si un vídeo ya no puede pesar menos, sale como estaba.', 'Con «Hasta un peso», cortar antes lo que sobra mejora la imagen.'],
+    claves: 'comprimir reducir peso tamaño aligerar pese menos pequeño whatsapp correo discord 16 mb 25 mb megas enviar', luego: ['v-cortar', 'v-convertir', 'v-sonido'],
+  },
+  {
+    id: 'v-convertir', slug: 'video/convertir-video', nombre: 'Convertir vídeo', cat: 'peso', corto: 'De MOV, MKV o WebM a MP4 y al revés',
+    intro: 'Pasa MOV, MKV, WebM o TS a MP4, o al formato que te pidan. Si basta con cambiar el envoltorio, sale idéntico y en segundos.',
+    accion: 'Convertir', acepta: V, varios: true,
+    pasos: ['Suelta tus vídeos', 'Elige el formato', 'Descárgalos convertidos'],
+    consejos: ['MP4 es el que se abre en todas partes: teles, móviles y redes.', 'WebM es ligero y va bien en páginas web.', '¿Solo quieres la música? Usa «Vídeo a MP3».'],
+    claves: 'convertir formato mp4 mov mkv webm ts pasar cambiar iphone compatible converter', luego: ['v-comprimir', 'v-cortar', 'a-video'],
+  },
+  {
+    id: 'v-gif', slug: 'video/video-a-gif', nombre: 'Vídeo a GIF', cat: 'peso', corto: 'El mejor momento, en bucle',
+    intro: 'Elige unos segundos sobre la película y conviértelos en un GIF. De ida y vuelta, más rápido o más ligero.',
+    accion: 'Crear el GIF', acepta: V, varios: false,
+    pasos: ['Suelta tu vídeo', 'Coloca la ventana sobre el momento bueno', 'Descarga el GIF'],
+    consejos: ['Entre 2 y 4 segundos es lo que mejor se comparte.', '«De ida y vuelta» hace un bucle sin salto.', 'Si pesa mucho, baja el tamaño antes que el color.'],
+    claves: 'gif animado convertir video a gif bucle meme boomerang vaiven sticker mp4 a gif', luego: ['i-comprimir', 'i-recortar', 'v-desde-gif'],
+  },
+  {
+    id: 'v-desde-gif', slug: 'video/gif-a-video', nombre: 'GIF a vídeo', cat: 'peso', corto: 'Para subirlo donde no admiten GIF',
+    intro: 'Convierte un GIF o un WebP animado en un MP4 que aceptan Instagram, WhatsApp y las teles. Casi siempre pesa mucho menos.',
+    accion: 'Convertir a vídeo', acepta: ['imagen'], varios: true,
+    pasos: ['Suelta tus GIF', 'Di cuánto tiene que durar', 'Descarga el vídeo'],
+    consejos: ['Instagram pide 3 segundos como mínimo: Plego repite el GIF hasta llegar.', 'Los GIF pequeños se agrandan para que no salgan borrosos.', 'Vale también para WebP animados.'],
+    claves: 'gif a mp4 video webp animado convertir instagram whatsapp subir', luego: ['v-sonido', 'v-unir', 'v-marca'],
+  },
+];

@@ -8,19 +8,22 @@ type Av = (f: number | null, x?: any) => void;
 type Cliente = { [K in keyof ApiSonido]: ApiSonido[K] extends (...a: [...infer A, any]) => infer R ? (...a: A) => R : never };
 const nuevo = () => { const w = new Worker(new URL('./obrero.ts', import.meta.url), { type: 'module', name: 'plego-sonido' }); w.postMessage({ raiz: new URL(import.meta.env.BASE_URL, location.href).href }); return w; };
 const queja = (e: string, nombre?: string): Error => { const q = nombre ? `«${nombre}»` : 'Ese archivo'; return /^mudo/.test(e) ? new Aviso(`${q} no tiene sonido.`) : /^(formato|codec)/.test(e) ? new Aviso(`${q} usa un formato de sonido que Plego no sabe leer.`) : /vacio/.test(e) ? new Aviso(`${q} no tiene ningún sonido dentro.`) : /memory|alloc|array buffer|invalid array length/i.test(e) ? new Aviso('A este dispositivo no le queda memoria para un audio tan largo. Prueba a cortarlo antes en trozos.') : /import|fetch|load/i.test(e) ? new Aviso('No se ha podido cargar una pieza de Plego. Comprueba tu conexión e inténtalo otra vez.') : new Error(e); };
-class Hilo {
-  w = nuevo(); n = 0; xs = new Map<number, { ok: (v: any) => void; no: (e: Error) => void; av?: Av }>();
-  constructor() { this.w.onmessage = ({ data }) => { const p = this.xs.get(data.id); if (!p) return; if ('av' in data) return p.av?.(data.av, data.x); this.xs.delete(data.id); 'e' in data ? p.no(Object.assign(queja(data.e), { crudo: data.e })) : p.ok(data.r); }; this.w.onerror = (e) => this.cierra(queja(e.message || 'load')); }
+export class Hilo {
+  w: Worker; n = 0; xs = new Map<number, { ok: (v: any) => void; no: (e: Error) => void; av?: Av }>();
+  constructor(crea: () => Worker = nuevo, private di: (e: string) => Error = queja) { this.w = crea(); this.w.onmessage = ({ data }) => { const p = this.xs.get(data.id); if (!p) return; if ('av' in data) return p.av?.(data.av, data.x); this.xs.delete(data.id); 'e' in data ? p.no(Object.assign(this.di(data.e), { crudo: data.e })) : p.ok(data.r); }; this.w.onerror = (e) => this.cierra(this.di(e.message || 'load')); }
   pide(fn: string, a: unknown[], av?: Av) { return new Promise<any>((ok, no) => { const id = ++this.n; this.xs.set(id, { ok, no, av }); this.w.postMessage({ id, fn, a }); }); }
   cierra(e: Error = new Cancelado()) { this.w.terminate(); for (const p of this.xs.values()) p.no(e); this.xs.clear(); }
 }
 /** Un hilo para un solo trabajo, que se puede cancelar en seco. */
-export function trabajo(av?: Av, senal?: AbortSignal) { return new Proxy({} as Cliente, { get: (_, fn: string) => async (...a: unknown[]) => { if (senal?.aborted) throw new Cancelado(); const h = new Hilo(), c = () => h.cierra(); senal?.addEventListener('abort', c, { once: true }); try { return await h.pide(fn, a, av); } finally { senal?.removeEventListener('abort', c); h.cierra(); } } }); }
+export function trabajo(av?: Av, senal?: AbortSignal) { return deUsar<Cliente>(() => new Hilo(), av, senal); }
+export function deUsar<C extends object>(crea: () => Hilo, av?: Av, senal?: AbortSignal) { return new Proxy({} as C, { get: (_, fn: string) => async (...a: unknown[]) => { if (senal?.aborted) throw new Cancelado(); const h = crea(), c = () => h.cierra(); senal?.addEventListener('abort', c, { once: true }); try { return await h.pide(fn, a, av); } finally { senal?.removeEventListener('abort', c); h.cierra(); } } }); }
 let fijo: Hilo | null = null; const base = () => (fijo ??= new Hilo());
 
 // ───────── Lo que sabemos de cada archivo
-const crudos = new Map<string, { c: Float32Array[]; sr: number }>(), infos = new Map<string, Promise<Info>>(), sabidas = new Map<string, Info>();
-export const origen = (d: Doc): Origen => [d.id, crudos.get(d.id) ?? d.datos, d.nombre], origenes = (ds: Doc[]) => ds.map(origen);
+const crudos = new Map<string, { c: Float32Array[]; sr: number } | { mudo: number }>(), marcos = new Map<string, { ini: number; dur: number }>(), infos = new Map<string, Promise<Info>>(), sabidas = new Map<string, Info>();
+export const origen = (d: Doc): Origen => [d.id, crudos.get(d.id) ?? d.datos, d.nombre, marcos.get(d.id)], origenes = (ds: Doc[]) => ds.map(origen);
+/** Un vídeo cuenta el tiempo por su imagen, tenga o no sonido. */
+export async function comoVideo(d: Doc, i: { ini: number; dur: number; sonido: unknown }) { marcos.set(d.id, { ini: i.ini, dur: i.dur }); if (!i.sonido) crudos.set(d.id, { mudo: i.dur }); try { await infoDe(d); return !!i.sonido; } catch (e) { crudos.set(d.id, { mudo: i.dur }); await base().pide('olvida', [d.id]); await infoDe(d); return false; } }
 /** Lo que Plego no sabe abrir quizá sí lo sepa el navegador. */
 async function porNavegador(d: Doc): Promise<Info | null> { if (d.peso > 80e6) return null; try { const b = await new OfflineAudioContext(2, 1, 48000).decodeAudioData(await d.datos.arrayBuffer()); crudos.set(d.id, { sr: b.sampleRate, c: Array.from({ length: Math.min(2, b.numberOfChannels) }, (_, i) => b.getChannelData(i).slice()) }); await base().pide('olvida', [d.id]); return await base().pide('info', [origen(d)]); } catch { return null; } }
 export function infoDe(d: Doc): Promise<Info> { let p = infos.get(d.id); if (!p) { p = base().pide('info', [origen(d)]).catch(async (e) => { if (/^(formato|codec)/.test(e.crudo)) { const i = await porNavegador(d); if (i) return i; } throw e.crudo ? queja(e.crudo, d.nombre) : e; }).then((i: Info) => { sabidas.set(d.id, i); return i; }); infos.set(d.id, p); p.catch(() => infos.delete(d.id)); } return p; }

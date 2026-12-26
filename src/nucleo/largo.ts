@@ -1,0 +1,2 @@
+/** Lo que dura una pista. Los MP4 que graba el propio navegador apuntan solo su primer trozo: en esos hay que contar. */
+export async function largo(p: { getDurationFromMetadata(): Promise<number | null>; computeDuration(): Promise<number> }, mp4: boolean) { const m = await p.getDurationFromMetadata().catch(() => null); if (m && !mp4) return m; const c = await p.computeDuration().catch((e) => { if (m) return 0; throw e; }); return m && c < m * 1.2 ? m : c; }
