@@ -14,7 +14,7 @@ import { Ayuda } from '../ui/Ayuda';
 import { Pila } from '../ui/Pila';
 import { Plegado } from '../ui/Plegado';
 import { Resultado } from '../ui/Resultado';
-import { avisar } from '../ui/piezas';
+import { avisar, limpiaAvisos } from '../ui/piezas';
 import { Icono } from '../ui/Icono';
 import { Escena } from '../escenas/Escena';
 import { TALLERES } from '../taller';
@@ -37,12 +37,12 @@ export default function Herramienta({ h }: { h: H }) {
   useEffect(() => { document.documentElement.toggleAttribute('data-taller', fase !== 'soltar'); scrollTo(0, 0); return () => document.documentElement.removeAttribute('data-taller'); }, [fase === 'soltar']);
   useEffect(() => { if (fase !== 'ajustar' && fase !== 'haciendo') return; const f = (e: BeforeUnloadEvent) => { e.preventDefault(); }; if (fase === 'haciendo') { addEventListener('beforeunload', f); return () => removeEventListener('beforeunload', f); } }, [fase]);
   const entraDocs = async (ds: Doc[], tl = estado.current.t!) => { const x = estado.current.docs.length ? [...estado.current.docs, ...ds] : ds, r = tl.maximo ? x.slice(0, tl.maximo) : x; if (tl.maximo && x.length > tl.maximo) avisar(`Aquí caben ${tl.maximo} archivos como mucho.`); if (!estado.current.docs.length || !estado.current.op) ponOp(await tl.ini(r)); ponDocs(r); ponFase('ajustar'); if (tl.panelAbierto) ponPanel(true); };
-  const entra = async (fs: File[]) => { if (abriendo) return; ponAb(true); const ok: Doc[] = []; try { const tl = estado.current.t ?? (await TALLERES[h.id]()).default; ponT(tl); for (const f of fs) { try { ok.push(await abrir(f, f.name, { conBloqueo: tl.conBloqueo, sinRevisar: tl.sinRevisar, video: h.id.startsWith('v-') })); } catch (e) { if (e instanceof Cancelado) continue; cuenta('fallo', h.id + '|abrir'); if (!(e instanceof Aviso)) console.error(e); avisar(e instanceof Aviso ? e.message : `No se ha podido abrir «${f.name}».`, { mal: true }); } } if (ok.length) await entraDocs(ok, tl); } finally { ponAb(false); } };
+  const entra = async (fs: File[]) => { if (abriendo) return; limpiaAvisos(); ponAb(true); const ok: Doc[] = []; try { const tl = estado.current.t ?? (await TALLERES[h.id]()).default; ponT(tl); for (const f of fs) { try { ok.push(await abrir(f, f.name, { conBloqueo: tl.conBloqueo, sinRevisar: tl.sinRevisar, video: h.id.startsWith('v-') })); } catch (e) { if (e instanceof Cancelado) continue; cuenta('fallo', h.id + '|abrir'); if (!(e instanceof Aviso)) console.error(e); avisar(e instanceof Aviso ? e.message : `No se ha podido abrir «${f.name}».`, { mal: true }); } } if (ok.length) await entraDocs(ok, tl); } finally { ponAb(false); } };
   const anade = (fs: File[]) => { if (h.varios) entra(fs); else { ponDocs([]); estado.current.docs = []; entra(fs.slice(0, 1)); } };
   const cambia = (d: Doc[]) => { ponDocs(d); if (!d.length) { ponFase('soltar'); ponOp(null); } }, pon = (p: any) => ponOp((o: any) => ({ ...o, ...p }));
-  const otra = () => { corta.current?.abort(); ponS(null); ponDocs([]); ponOp(null); ponFase('soltar'); estado.current = { ...estado.current, docs: [], op: null }; };
+  const otra = () => { limpiaAvisos(); corta.current?.abort(); ponS(null); ponDocs([]); ponOp(null); ponFase('soltar'); estado.current = { ...estado.current, docs: [], op: null }; };
   const lanza = async () => {
-    const { docs: ds, op: o, t: tl } = estado.current; if (!tl) return; const f = tl.falta?.(ds, o); if (f) { avisar(f, { mal: true }); if (matchMedia('(max-width: 900px)').matches) ponPanel(true); return; } const c = new AbortController(); corta.current = c; ponAv({ f: null, t: '' }); ponPanel(false); ponFase('haciendo');
+    const { docs: ds, op: o, t: tl } = estado.current; if (!tl) return; limpiaAvisos(); const f = tl.falta?.(ds, o); if (f) { avisar(f, { mal: true }); if (matchMedia('(max-width: 900px)').matches) ponPanel(true); return; } const c = new AbortController(); corta.current = c; ponAv({ f: null, t: '' }); ponPanel(false); ponFase('haciendo');
     try { const s = await tl.hace(ds, o, { senal: c.signal, avance: (x, tx) => { if (!c.signal.aborted) ponAv((a) => ({ f: x, t: tx ?? a.t })); } }); if (c.signal.aborted) return; ponS(s); ponFase('hecho'); apunta(h.id); }
     catch (e) { if (c.signal.aborted || e instanceof Cancelado) { ponFase('ajustar'); return; } cuenta('fallo', `${h.id}|${e instanceof Aviso ? 'aviso' : /memory|allocation|quota/i.test(String(e)) ? 'memoria' : 'error'}`); if (!(e instanceof Aviso)) console.error(e); ponFase('ajustar'); avisar(e instanceof Aviso ? e.message : /memory|allocation|quota/i.test(String(e)) ? 'A este dispositivo no le queda memoria para un archivo así. Prueba con uno más pequeño.' : 'No ha salido bien. Tu archivo está intacto: cambia algún ajuste y vuelve a intentarlo.', { mal: true }); }
   };

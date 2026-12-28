@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from 'preact/hooks';
 import { signal } from '@preact/signals';
 import { Icono } from './Icono';
 import { acota } from '../nucleo/util';
+import { ruta } from '../nucleo/ruta';
 
 type Hijos = { children?: ComponentChildren };
 
@@ -61,9 +62,11 @@ export function Pliegue({ t, children, abierto }: Hijos & { t: ComponentChildren
 // ───────── Avisos flotantes
 interface Flotante { id: number; t: ComponentChildren; mal?: boolean; accion?: [string, () => void] }
 const flotantes = signal<Flotante[]>([]); let nf = 0;
-export function avisar(t: ComponentChildren, { mal, accion, dura = mal ? 20000 : 4500 }: { mal?: boolean; accion?: [string, () => void]; dura?: number } = {}) { const id = ++nf; flotantes.value = [...flotantes.value.slice(-2), { id, t, mal, accion }]; setTimeout(() => quita(id), dura); return () => quita(id); }
-/** Los avisos normales no pasan de una pantalla a otra; los errores se quedan. */
+export function avisar(t: ComponentChildren, { mal, accion, dura = mal ? 9000 : 4500 }: { mal?: boolean; accion?: [string, () => void]; dura?: number } = {}) { const id = ++nf; flotantes.value = [...flotantes.value.slice(-2), { id, t, mal, accion }]; setTimeout(() => quita(id), dura); return () => quita(id); }
+/** Los avisos normales no pasan de una pantalla a otra; los errores se quedan hasta que se vuelve a intentar o se cambia de herramienta. */
 export const recogeAvisos = () => { if (flotantes.value.length) flotantes.value = flotantes.value.filter((f) => f.mal); };
+export const limpiaAvisos = () => { if (flotantes.value.length) flotantes.value = []; };
+ruta.subscribe(limpiaAvisos);
 const quita = (id: number) => { flotantes.value = flotantes.value.filter((f) => f.id !== id); };
 export function Avisos() { return <div class="avisos" aria-live="polite">{flotantes.value.map((f) => <div key={f.id} class={`aviso ${f.mal ? 'mal' : ''}`} role={f.mal ? 'alert' : 'status'}><Icono n={f.mal ? 'ojo' : 'huella'} t={20} /><span class="crece">{f.t}</span>{f.accion && <button class="boton mesa chico" onClick={() => { f.accion![1](); quita(f.id); }}>{f.accion[0]}</button>}<button class="redondo" aria-label="Cerrar aviso" onClick={() => quita(f.id)}><Icono n="x" t={18} /></button></div>)}</div>; }
 

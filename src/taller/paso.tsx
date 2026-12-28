@@ -6,7 +6,7 @@ import { bytes, type Doc } from '../nucleo/documento';
 import { cancelarMotor, motor } from '../motor/cliente';
 import type { Informe } from '../motor/comprimir';
 import type { NivelA } from '../motor/pdfa';
-import { Aviso, esMovil, escribirPaginas, peso, plural } from '../nucleo/util';
+import { Aviso, Cancelado, esMovil, escribirPaginas, peso, plural } from '../nucleo/util';
 import { Cartas, Clave, Contador, Grupo, Interruptor, Nota, Pliegue, avisar } from '../ui/piezas';
 import { Icono } from '../ui/Icono';
 import { Pila } from '../ui/Pila';
@@ -78,10 +78,10 @@ interface ODes { claves: Record<string, string>; mal: Record<string, boolean> }
 export const desbloquear: Taller<ODes> = {
   conBloqueo: true, ini: () => ({ claves: {}, mal: {} }),
   falta: (docs, op) => { const f = docs.find((d) => d.bloqueado && !op.claves[d.id]); return f ? `Escribe la contraseña de «${f.nombre}».` : !docs.some((d) => d.cifrado) && (docs.length > 1 ? 'Estos PDF no tienen contraseña ni límites.' : 'Este PDF no tiene contraseña ni límites: ya está abierto.'); },
-  Mesa: (p) => <Pila {...p} pie={(d) => (d.bloqueado ? <span class="pide"><input type="password" class="campo" autoComplete="off" placeholder="Contraseña" aria-label={`Contraseña de ${d.nombre}`} aria-invalid={p.op.mal[d.id] ? 'true' : undefined} value={p.op.claves[d.id] ?? ''} onInput={(e) => p.pon({ claves: { ...p.op.claves, [d.id]: e.currentTarget.value }, mal: { ...p.op.mal, [d.id]: false } })} onKeyDown={(e) => { if (e.key === 'Enter') p.lanza(); }} ref={(e) => { if (e && p.docs[0] === d && !e.dataset.ya) { e.dataset.ya = '1'; if (!esMovil()) e.focus(); } }} /></span> : d.cifrado ? 'Tiene límites puestos: se quitan sin contraseña' : 'Sin contraseña ni límites')} />,
+  Mesa: (p) => <Pila {...p} pie={(d) => (d.bloqueado ? <span class="pide"><input type="password" class="campo" autoComplete="off" placeholder="Contraseña" aria-label={`Contraseña de ${d.nombre}`} aria-invalid={p.op.mal[d.id] ? 'true' : undefined} aria-describedby={p.op.mal[d.id] ? `mal-${d.id}` : undefined} value={p.op.claves[d.id] ?? ''} onInput={(e) => p.pon({ claves: { ...p.op.claves, [d.id]: e.currentTarget.value }, mal: { ...p.op.mal, [d.id]: false } })} onKeyDown={(e) => { if (e.key === 'Enter') p.lanza(); }} ref={(e) => { if (e && p.docs[0] === d && !e.dataset.ya) { e.dataset.ya = '1'; if (!esMovil()) e.focus(); } }} />{p.op.mal[d.id] && <span class="error-campo" id={`mal-${d.id}`} role="alert">Esa contraseña no es la correcta. Prueba otra vez.</span>}</span> : d.cifrado ? 'Tiene límites puestos: se quitan sin contraseña' : 'Sin contraseña ni límites')} />,
   async hace(docs, op, { avance }) {
     const as = [], libres: string[] = []; let limites = 0;
-    for (const [i, d] of docs.entries()) { reparte(avance, i, docs.length)(0.3, 'Abriendo'); if (!d.cifrado) { libres.push(d.nombre); continue; } let b: Uint8Array; if (d.bloqueado) { try { b = await motor().descifrar(await bytes(d.datos), op.claves[d.id]); } catch { op.mal[d.id] = true; throw new Aviso(`La contraseña de «${d.nombre}» no es correcta.`); } } else { b = await bytes(d.datos); if (!d.clave) limites++; } as.push(pdfDeBytes(`${base(d)}-abierto.pdf`, b)); }
+    for (const [i, d] of docs.entries()) { reparte(avance, i, docs.length)(0.3, 'Abriendo'); if (!d.cifrado) { libres.push(d.nombre); continue; } let b: Uint8Array; if (d.bloqueado) { try { b = await motor().descifrar(await bytes(d.datos), op.claves[d.id]); } catch { op.mal[d.id] = true; throw new Cancelado(); /* se dice junto a su casilla */ } } else { b = await bytes(d.datos); if (!d.clave) limites++; } as.push(pdfDeBytes(`${base(d)}-abierto.pdf`, b)); }
     return { archivos: as, titulo: as.length > 1 ? 'Abiertos del todo' : 'Abierto del todo', zip: 'pdf-abiertos.zip', nota: libres.length ? `No tenían contraseña: ${libres.join(', ')}.` : limites === as.length ? 'Ya se puede imprimir, copiar y modificar.' : 'Ya no pide contraseña al abrirlo.' };
   },
 };
