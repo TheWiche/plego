@@ -1,4 +1,5 @@
 // Utilidades comunes sobre pdf-lib
+import { archivoDe, type Familia } from './letras';
 import { PDFArray, PDFDict, PDFDocument, PDFName, PDFNumber, PDFRawStream, PDFRef, PDFStream, PDFObject, PDFPage, PDFPageLeaf, concatTransformationMatrix, popGraphicsState, pushGraphicsState, rgb, type PDFFont } from '@cantoo/pdf-lib';
 import fontkit from '@cantoo/fontkit';
 import { RAIZ } from '../nucleo/idioma';
@@ -44,11 +45,9 @@ export { PDFArray, PDFDict, PDFDocument, PDFName, PDFNumber, PDFRawStream, PDFRe
 
 /** Fuentes TTF propias, con caché en el hilo. */
 const ttf = new Map<string, Promise<Uint8Array>>();
-export const FUENTES = { sans: 'arimo', serif: 'tinos', mono: 'cousine', carlito: 'carlito', caladea: 'caladea', caveat: 'caveat', dancing: 'dancing-script', sacramento: 'sacramento', apple: 'homemade-apple', anton: 'anton', bangers: 'bangers' } as const;
-export type Familia = keyof typeof FUENTES;
+export type { Familia };
 export function bytesFuente(f: Familia, negrita = false, cursiva = false) {
-  const una = ['caveat', 'dancing', 'sacramento', 'apple', 'anton', 'bangers'].includes(f);
-  const ruta = `${FUENTES[f]}-${una ? 'R' : (negrita ? 'B' : '') + (cursiva ? 'I' : '') || 'R'}.ttf`;
+  const ruta = `${archivoDe(f, negrita, cursiva)}.ttf`;
   let p = ttf.get(ruta);
   if (!p) { p = fetch(`${RAIZ}vendor/fuentes/${ruta}`).then(async (r) => { if (!r.ok) throw new Error('No se pudo cargar la tipografía'); return new Uint8Array(await r.arrayBuffer()); }); ttf.set(ruta, p); p.catch(() => ttf.delete(ruta)); }
   return p;

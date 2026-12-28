@@ -1,17 +1,16 @@
 // Las tipografías que Plego incrusta en los PDF, también disponibles en pantalla para que la vista previa sea fiel.
 import { useEffect, useState } from 'preact/hooks';
-import type { Familia } from '../motor/base';
+import { archivoDe, type Familia } from '../motor/letras';
 import { V } from './pdfjs';
 
 export const FAMILIAS: { id: Familia; nombre: string; mano?: boolean; /** sin negrita ni cursiva */ una?: boolean }[] = [
   { id: 'sans', nombre: 'Arial' }, { id: 'serif', nombre: 'Times' }, { id: 'carlito', nombre: 'Calibri' }, { id: 'caladea', nombre: 'Cambria' }, { id: 'mono', nombre: 'Courier' }, { id: 'anton', nombre: 'Cartel', una: true }, { id: 'bangers', nombre: 'Tebeo', una: true },
   { id: 'caveat', nombre: 'Manuscrita', mano: true }, { id: 'dancing', nombre: 'Caligrafía', mano: true }, { id: 'sacramento', nombre: 'Rúbrica', mano: true }, { id: 'apple', nombre: 'Cuaderno', mano: true },
 ];
-const ARCHIVO: Record<Familia, string> = { sans: 'arimo', serif: 'tinos', mono: 'cousine', carlito: 'carlito', caladea: 'caladea', caveat: 'caveat', dancing: 'dancing-script', sacramento: 'sacramento', apple: 'homemade-apple', anton: 'anton', bangers: 'bangers' };
 const MANO = new Set<Familia>(['caveat', 'dancing', 'sacramento', 'apple', 'anton', 'bangers']);
 export interface Estilo { familia: Familia; tam: number; negrita?: boolean; cursiva?: boolean }
 const listas = new Map<string, Promise<void>>(), ya = new Set<string>();
-const clave = (f: Familia, n?: boolean, c?: boolean) => `${ARCHIVO[f]}-${MANO.has(f) ? 'R' : (n ? 'B' : '') + (c ? 'I' : '') || 'R'}`;
+const clave = archivoDe;
 /** Nombre CSS: cada variante es su propia familia, para que el navegador no invente negritas. */
 export const cssFamilia = (e: Pick<Estilo, 'familia' | 'negrita' | 'cursiva'>) => `"pl-${clave(e.familia, e.negrita, e.cursiva)}", ${e.familia === 'serif' || e.familia === 'caladea' ? 'serif' : e.familia === 'mono' ? 'monospace' : MANO.has(e.familia) ? 'cursive' : 'sans-serif'}`;
 export function cargaLetra(e: Pick<Estilo, 'familia' | 'negrita' | 'cursiva'>): Promise<void> {

@@ -4,6 +4,7 @@ import { createWriteStream, createReadStream, existsSync } from 'node:fs';
 import { createGzip } from 'node:zlib';
 import { pipeline } from 'node:stream/promises';
 import path from 'node:path';
+import { letrasDeOficina, nombresDe, reglas } from './letras.mjs';
 
 const raiz = path.resolve(import.meta.dirname, '..');
 const nm = path.join(raiz, 'node_modules');
@@ -12,7 +13,7 @@ const marca = path.join(destino, '.version');
 const lock = await readFile(path.join(raiz, 'package-lock.json'), 'utf8').catch(() => '');
 const guion = await readFile(import.meta.filename, 'utf8');
 const { createHash } = await import('node:crypto');
-const huella = createHash('sha1').update(lock).update(guion).update(await readFile(path.join(raiz, 'scripts/office-obrero.js'))).update(await readFile(path.join(raiz, 'scripts/ocr-obrero.js'))).update(await readFile(path.join(raiz, 'scripts/traduce-obrero.js'))).digest('hex');
+const huella = createHash('sha1').update(lock).update(guion).update(await readFile(path.join(raiz, 'scripts/letras.mjs'))).update(await readFile(path.join(raiz, 'src/motor/letras.json'))).update(await readFile(path.join(raiz, 'scripts/office-obrero.js'))).update(await readFile(path.join(raiz, 'scripts/ocr-obrero.js'))).update(await readFile(path.join(raiz, 'scripts/traduce-obrero.js'))).digest('hex');
 if (existsSync(marca) && (await readFile(marca, 'utf8')) === huella) process.exit(0);
 
 await rm(destino, { recursive: true, force: true });
@@ -65,6 +66,8 @@ for (const [f, estilos] of Object.entries(fuentes)) {
   }
 }
 
+const oficina = await letrasDeOficina(nm); for (const l of oficina) if (l.web) await writeFile(path.join(destino, 'fuentes', l.web), l.d);
+
 // LibreOffice: comprimido y troceado para no superar el límite por archivo del alojamiento (25 MiB)
 if (process.env.PLEGO_SIN_OFFICE !== '1') {
   const lo = path.join(nm, '@matbee/libreoffice-converter/wasm');
@@ -72,9 +75,15 @@ if (process.env.PLEGO_SIN_OFFICE !== '1') {
   await mkdir(out, { recursive: true });
   const TROZO = 20 * 1024 * 1024;
   const indice = {};
+  // El paquete de datos se rehace con las letras de Plego. Salen Linux Libertine y Biolinum, que pesan 20 MB y casi nadie usa
+  const js0 = await readFile(path.join(lo, 'soffice.js'), 'utf8'), lista = /loadPackage\((\{files:[^\n]*?,remote_package_size:[\de]+\})\)/.exec(js0); if (!lista) throw new Error('soffice.js ha cambiado: revisa la lista de archivos');
+  const crudo = await readFile(path.join(lo, 'soffice.data')), trozos = [], fichas = []; let q = 0; const mete = (filename, d, mas = {}) => { fichas.push({ ...mas, filename, start: q, end: q + d.length }); trozos.push(d); q += d.length; };
+  for (const f of new Function(`return ${lista[1]}`)().files) if (!/\/fonts\/truetype\/Lin(Libertine|Biolinum)/.test(f.filename)) mete(f.filename, crudo.subarray(f.start, f.end), { ...f, start0: f.start });
+  const casa = fichas.filter((f) => /\/fonts\/.*\.[ot]tf$/.test(f.filename)).flatMap((f) => nombresDe(crudo.subarray(f.start0, f.start0 + f.end - f.start))), nuevas = oficina.flatMap((l) => nombresDe(l.d));
+  for (const l of oficina) mete(`/instdir/share/fonts/truetype/${l.ofi}`, l.d); mete('/instdir/share/fontconfig/conf.d/02-plego.conf', Buffer.from(reglas([...casa, ...nuevas]))); const datos = path.join(out, 'datos.tmp'); await writeFile(datos, Buffer.concat(trozos));
   await Promise.all(['soffice.wasm', 'soffice.data'].map(async (n) => {
     const tmp = path.join(out, `${n}.gz`);
-    await pipeline(createReadStream(path.join(lo, n)), createGzip({ level: 9 }), createWriteStream(tmp));
+    await pipeline(createReadStream(n === 'soffice.data' ? datos : path.join(lo, n)), createGzip({ level: 9 }), createWriteStream(tmp));
     const b = await readFile(tmp);
     const partes = [];
     for (let i = 0, k = 0; i < b.length; i += TROZO, k++) {
@@ -83,11 +92,11 @@ if (process.env.PLEGO_SIN_OFFICE !== '1') {
       partes.push({ nombre, bytes: Math.min(TROZO, b.length - i) });
     }
     await rm(tmp);
-    indice[n] = { bytes: (await stat(path.join(lo, n))).size, partes };
-  }));
+    indice[n] = { bytes: (await stat(n === 'soffice.data' ? datos : path.join(lo, n))).size, partes };
+  })); await rm(datos);
   await writeFile(path.join(out, 'indice.json'), JSON.stringify(indice));
   // Con 4 hilos se bloquea al abrir documentos con imágenes; con 12 no.
-  const js = await readFile(path.join(lo, 'soffice.js'), 'utf8');
+  const js = js0.replace(lista[1], () => JSON.stringify({ files: fichas.map(({ start0, ...f }) => f), remote_package_size: q }));
   if (!/pthreadPoolSize ?= ?4\b/.test(js)) throw new Error('soffice.js ha cambiado: revisa pthreadPoolSize');
   await writeFile(path.join(out, 'soffice.js'), js.replace(/pthreadPoolSize ?= ?4\b/, 'pthreadPoolSize=12'));
   await cp(path.join(lo, 'soffice.worker.js'), path.join(out, 'soffice.worker.js'));
