@@ -9,7 +9,6 @@ import { hayOffice, officeListo } from '../motor/office/office';
 import { porId, extension } from '../herramientas/catalogo';
 import { guardado } from '../nucleo/bandeja';
 import { Aviso, Cancelado, esMovil, plural, uid } from '../nucleo/util';
-import { direccion, pide, recurso, servidor } from '../nucleo/servidor';
 import type { Archivo } from '../nucleo/entrega';
 import { BotonArchivo, Soltar, criba, useVentana } from '../ui/Soltar';
 import { Cartas, Grupo, Interruptor, Lista, Nota, Pliegue, Tiras, avisar } from '../ui/piezas';
@@ -18,8 +17,7 @@ import { Pestanas } from '../ui/MesaVisor';
 import { Visor } from '../ui/Visor';
 import { Icono } from '../ui/Icono';
 import { base, pdfDeBytes } from './comun';
-import { inicioWeb, origen } from './direccion';
-export { traeWeb } from './direccion';
+import { inicioWeb } from './direccion';
 import '../estilos/apdf.css';
 import { LOCAL } from '../nucleo/idioma';
 
@@ -118,17 +116,16 @@ export const excel: Taller<OOfi> = {
 // ───────── Web
 interface OWeb { ancho: number; papel: string; hor: boolean; margen: number; limpia: boolean; numeros: boolean }
 const pdfWeb = async (d: Doc, op: OWeb, avance?: Contexto['avance'], senal?: AbortSignal): Promise<Blob> => {
-  const [{ webAPdf }, { leeHtml }] = await Promise.all([import('../motor/imprenta/web'), import('../motor/imprenta/mhtml')]), url = origen.get(d.datos), { html, url: u2, cambia, suelta } = await leeHtml(d.datos), P = PAPELES[op.papel];
-  try { const b = await webAPdf(html, { ancho: op.ancho, papel: P ? (op.hor ? { ancho: P.alto, alto: P.ancho } : P) : null, margen: op.margen, limpia: op.limpia, url: url ?? u2, cambia: url ? recurso : cambia, titulo: titulo(d), pie: op.numeros ? (i, n) => `${i + 1} / ${n}` : undefined }, avance, senal); return new Blob([b as BlobPart], { type: 'application/pdf' }); } finally { suelta(); }
+  const [{ webAPdf }, { leeHtml }] = await Promise.all([import('../motor/imprenta/web'), import('../motor/imprenta/mhtml')]), { html, url, cambia, suelta } = await leeHtml(d.datos), P = PAPELES[op.papel];
+  try { const b = await webAPdf(html, { ancho: op.ancho, papel: P ? (op.hor ? { ancho: P.alto, alto: P.ancho } : P) : null, margen: op.margen, limpia: op.limpia, url, cambia, titulo: titulo(d), pie: op.numeros ? (i, n) => `${i + 1} / ${n}` : undefined }, avance, senal); return new Blob([b as BlobPart], { type: 'application/pdf' }); } finally { suelta(); }
 };
 const pdfsWeb = new WeakMap<Blob, Map<string, Promise<Blob>>>(), clavesWeb = (op: OWeb) => JSON.stringify(op);
 const webDe = (d: Doc, op: OWeb, avance?: Contexto['avance'], senal?: AbortSignal) => { const c = pdfsWeb.get(d.datos) ?? pdfsWeb.set(d.datos, new Map()).get(d.datos)!, k = clavesWeb(op); let p = c.get(k); if (!p) { p = pdfWeb(d, op, avance, senal); if (c.size > 4) c.delete(c.keys().next().value!); c.set(k, p); p.catch(() => c.delete(k)); } return p; };
 const ANCHOS: [number, string][] = [[390, 'Móvil'], [820, 'Tableta'], [1280, 'Ordenador']];
 export const web: Taller<OWeb> = {
-  fija: true, Inicio: inicioWeb('html-a-pdf'), ini: (d) => ({ ancho: 1280, papel: 'a4', hor: false, margen: Math.round(10 * MM), limpia: !!origen.get(d[0]?.datos), numeros: false }),
-  Mesa: ({ docs: [d], op }) => { const { d: v, mal, va } = useVivo(d.id + clavesWeb(op), () => webDe(d, op), 260); return <div class="mesa-visor">{origen.get(d.datos) && <div class="web-barra"><Icono n="mundo" t={18} /><span>{origen.get(d.datos)}</span></div>}{v ? <div class={`vista-previa ${va ? 'rehaciendo' : ''}`}><Visor doc={v} maximo={op.papel === 'larga' ? 900 : 760} /></div> : <div class="sin-vista">{va ? <><Icono n="girad" t={34} clase="girando" /><p>Componiendo la página</p></> : <p>{mal}</p>}</div>}</div>; },
+  fija: true, Inicio: inicioWeb('html-a-pdf'), ini: () => ({ ancho: 1280, papel: 'a4', hor: false, margen: Math.round(10 * MM), limpia: false, numeros: false }),
+  Mesa: ({ docs: [d], op }) => { const { d: v, mal, va } = useVivo(d.id + clavesWeb(op), () => webDe(d, op), 260); return <div class="mesa-visor">{v ? <div class={`vista-previa ${va ? 'rehaciendo' : ''}`}><Visor doc={v} maximo={op.papel === 'larga' ? 900 : 760} /></div> : <div class="sin-vista">{va ? <><Icono n="girad" t={34} clase="girando" /><p>Componiendo la página</p></> : <p>{mal}</p>}</div>}</div>; },
   Panel: ({ op, pon }) => <><Grupo rotulo="Ancho de pantalla" ayuda="La página se compone como si la abrieras ahí. «Móvil» da textos más grandes."><Tiras rotulo="Ancho de pantalla" valor={op.ancho} pon={(ancho) => pon({ ancho })} ops={ANCHOS} /></Grupo><Grupo rotulo="Papel"><Lista valor={op.papel} ops={[...NOMBRE_PAPEL, ['larga', 'Una sola página larga']]} pon={(papel) => pon({ papel })} />{op.papel !== 'larga' && <div style="margin-top:12px"><Tiras rotulo="Orientación" valor={op.hor ? 'h' : 'v'} pon={(v) => pon({ hor: v === 'h' })} ops={[['v', 'Vertical'], ['h', 'Apaisada']]} /></div>}</Grupo>
     <Grupo rotulo="Margen"><Tiras rotulo="Margen" valor={op.margen} pon={(margen) => pon({ margen })} ops={[[0, 'Sin margen'], [Math.round(10 * MM), 'Normal'], [Math.round(20 * MM), 'Ancho']]} /></Grupo><Grupo><Interruptor on={op.limpia} pon={(limpia) => pon({ limpia })} t="Quitar lo que estorba" d="Avisos de cookies, ventanas y barras que se quedan pegadas." /></Grupo>{op.papel !== 'larga' && <Grupo><Interruptor on={op.numeros} pon={(numeros) => pon({ numeros })} t="Numerar las páginas" /></Grupo>}</>,
-  async hace([d], op, { avance, senal }) { const b = await webDe(d, op, avance, senal); return { archivos: [{ nombre: `${base(d)}.pdf`, datos: b }], titulo: 'La página ya es un PDF', nota: origen.get(d.datos) ? `Guardada desde ${new URL(origen.get(d.datos)!).hostname}.` : undefined }; },
+  async hace([d], op, { avance, senal }) { const b = await webDe(d, op, avance, senal); return { archivos: [{ nombre: `${base(d)}.pdf`, datos: b }], titulo: 'La página ya es un PDF' }; },
 };
-void avisar; void useMemo; void Soltar;

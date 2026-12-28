@@ -3,7 +3,7 @@ import type { Ayudas } from '../tipos';
 export default {
   'general': { t: 'Herramientas online gratis: PDF, fotos, vídeo y audio', d: 'Más de 80 herramientas gratis para PDF, imágenes, audio, vídeo y diseños. Sin registro, sin marca de agua y sin subir tus archivos.', q: [
     ['¿Plego es gratis de verdad?', 'Sí. Todas las herramientas son gratis, sin registro, sin marca de agua y sin un número máximo de usos al día.'],
-    ['¿Mis archivos se suben a internet?', 'No. Se abren y se guardan dentro de tu navegador. Las pocas cosas que necesitan red, como abrir una página web por su dirección, te lo dicen antes.'],
+    ['¿Mis archivos se suben a internet?', 'No. Se abren y se guardan dentro de tu navegador. Las pocas cosas que necesitan red, como conectar el móvil con el ordenador, te lo dicen antes.'],
     ['¿Tengo que instalar algo?', 'No. Funciona en el navegador de Windows, Mac, Linux, Android, iPhone y iPad. Si quieres, puedes instalarlo como una aplicación.'],
     ['¿Hay un tamaño máximo de archivo?', 'Plego no pone ninguno. El límite es la memoria de tu dispositivo: un ordenador puede con archivos más grandes que un teléfono.'],
     ['¿Funciona sin conexión?', 'Sí, después de la primera visita. Los motores más grandes se descargan la primera vez que los usas y se quedan guardados.'],

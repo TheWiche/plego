@@ -85,7 +85,6 @@
  "imprimirlo con sus columnas": "to print it with its columns",
  "una presentación": "a presentation",
  "repartirla en PDF": "to hand it out as a PDF",
- "una página web": "a web page",
  "guardarla en PDF": "to save it as a PDF",
  "guardarla como imagen": "to save it as an image",
  "un PDF que no se abre": "a PDF that won't open",
@@ -177,7 +176,6 @@
  "Plego no es una web a la que subes archivos: es un taller que se descarga en tu navegador y trabaja con ellos en tu propio equipo.": "Plego isn't a website you upload files to: it's a workshop that downloads into your browser and works with them on your own device.",
  "El PDF se abre en tu dispositivo": "The PDF opens on your device",
  "Se lee desde el disco a la memoria. No hay subida, así que tampoco hay espera ni tamaño máximo.": "It's read from disk into memory. There's no upload, so there's no waiting and no size limit either.",
- "Guardar una web, conectar el móvil o pedir una firma necesitan red. Te lo avisamos antes, siempre.": "Saving a web page, connecting your phone or requesting a signature need a connection. We always tell you first.",
  "Suelta una foto. Plego ve lo que necesita.": "Drop a photo. Plego sees what it needs.",
  "para aligerar, recortar, convertir o retocar. Gratis, sin registro y sin que tus fotos salgan de tu dispositivo.": "to lighten, crop, convert or touch up. Free, no sign-up, and your photos never leave your device.",
  "Suelta una foto": "Drop a photo",
@@ -253,8 +251,6 @@
  "El motor que escucha es Whisper, un programa abierto. Se baja una vez de Hugging Face, un almacén público, y después trabaja en tu dispositivo.": "The engine that listens is Whisper, an open program. It's downloaded once from Hugging Face, a public repository, and then works on your device.",
  "Reconocer texto en otros idiomas": "Recognizing text in other languages",
  "Los que no vienen con Plego se bajan de jsDelivr, un almacén público de programas.": "Those that don't come with Plego are downloaded from jsDelivr, a public repository of programs.",
- "HTML a PDF o a imagen con una dirección": "HTML to PDF or to image from an address",
- "El servidor de Plego visita la página pública y te la entrega. No guarda ni la dirección ni el contenido.": "Plego's server visits the public page and hands it to you. It stores neither the address nor the content.",
  "Escanear con el móvil desde el PC": "Scanning with your phone from the PC",
  "Las fotos viajan cifradas entre tus dos dispositivos. La clave va en el código QR y el servidor no la conoce.": "The photos travel encrypted between your two devices. The key is in the QR code and the server doesn't know it.",
  "El documento se cifra antes de salir y se guarda hasta que se firma, o 14 días como mucho. Solo lo abre quien tenga el enlace.": "The document is encrypted before it leaves and is stored until it's signed, or 14 days at most. Only whoever has the link can open it.",
@@ -275,5 +271,7 @@
  "Apoyar a Plego": "Support Plego",
  "Aviso": "Notice",
  "Saber más": "Learn more",
- "La estamos arreglando y vuelve pronto. Mientras, quizá te sirva una de estas.": "We're fixing it and it will be back soon. Meanwhile, one of these might help."
+ "La estamos arreglando y vuelve pronto. Mientras, quizá te sirva una de estas.": "We're fixing it and it will be back soon. Meanwhile, one of these might help.",
+ "Conectar el móvil o pedir una firma necesitan red. Te lo avisamos antes, siempre.": "Connecting your phone or requesting a signature need a connection. We always tell you first.",
+ "una página HTML": "an HTML page"
 }

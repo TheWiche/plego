@@ -3,7 +3,7 @@ import type { Ayudas } from '../tipos';
 export default {
   'general': { t: 'Free online tools: PDF, photos, video and audio', d: 'More than 80 free tools for PDF, images, audio, video and design. No sign-up, no watermark, and your files are never uploaded.', q: [
     ['Is Plego really free?', 'Yes. Every tool is free, with no sign-up, no watermark and no maximum number of uses per day.'],
-    ['Are my files uploaded to the internet?', 'No. They\'re opened and saved inside your browser. The few things that need a connection, like opening a web page by its address, tell you first.'],
+    ['Are my files uploaded to the internet?', 'No. They\'re opened and saved inside your browser. The few things that need a connection, like connecting your phone to your computer, tell you first.'],
     ['Do I have to install anything?', 'No. It works in the browser on Windows, Mac, Linux, Android, iPhone and iPad. If you like, you can install it as an app.'],
     ['Is there a maximum file size?', 'Plego sets none. The limit is your device\'s memory: a computer can handle bigger files than a phone.'],
     ['Does it work offline?', 'Yes, after the first visit. The bigger engines download the first time you use them and stay saved.'],

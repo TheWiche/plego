@@ -38,7 +38,7 @@ const FRASES: [string, [string, string][]][] = [
   ['un Word', [['enviarlo sin que se mueva nada', 'word-a-pdf'], ['quedarme con lo importante', 'resumir']]],
   ['un Excel', [['imprimirlo con sus columnas', 'excel-a-pdf']]],
   ['una presentación', [['repartirla en PDF', 'powerpoint-a-pdf']]],
-  ['una página web', [['guardarla en PDF', 'html-a-pdf'], ['guardarla como imagen', 'i-html']]],
+  ['una página HTML', [['guardarla en PDF', 'html-a-pdf'], ['guardarla como imagen', 'i-html']]],
   ['un PDF que no se abre', [['arreglarlo', 'reparar'], ['quitarle la contraseña', 'desbloquear']]],
 ];
 

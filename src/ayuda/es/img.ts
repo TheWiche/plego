@@ -49,10 +49,10 @@ export default {
     ['¿Mejora la calidad al pasar de JPG a PNG?', 'No, un PNG no recupera lo que el JPG ya perdió. Sirve para no perder más si vas a seguir editando.'],
     ['¿WebP o AVIF para mi web?', 'AVIF pesa menos y WebP lo abren más programas. Los dos funcionan en los navegadores actuales.'],
   ] },
-  'i-html': { t: 'Convertir HTML a imagen: web a JPG o PNG', d: 'Captura una página web completa en JPG, PNG o SVG con solo pegar su dirección. Gratis, sin extensiones y sin avisos de cookies.', q: [
-    ['¿Cómo hago una captura de una página web completa?', 'Pega la dirección y elige el ancho de móvil, tableta u ordenador. Sale la página entera, de arriba abajo, en una sola imagen.'],
-    ['¿Puedo convertir un archivo HTML a PNG?', 'Sí, suéltalo y se compone en tu dispositivo.'],
-    ['¿Por qué una web no sale igual que en mi navegador?', 'Las que se construyen con mucho código en el momento o piden iniciar sesión pueden salir incompletas. Guárdala desde tu navegador y suelta aquí el archivo.'],
+  'i-html': { t: 'Convertir HTML a imagen: JPG, PNG o SVG', d: 'Convierte un archivo HTML o MHTML en una imagen JPG, PNG o SVG de la página entera, o pega tu código. Gratis, sin extensiones y sin subir nada.', q: [
+    ['¿Puedo convertir un archivo HTML a PNG?', 'Sí, suéltalo y se compone en tu dispositivo, con el ancho de móvil, tableta u ordenador que elijas.'],
+    ['¿Cómo hago una captura de una página web completa?', 'Ábrela en tu navegador y guárdala con Ctrl + S como «un solo archivo» (.mhtml). Suéltala aquí y sale entera, de arriba abajo, en una sola imagen.'],
+    ['¿Por qué una web no sale igual que en mi navegador?', 'Si la guardaste antes de que terminara de cargar, le faltarán partes. Baja hasta el final y guárdala como «un solo archivo».'],
     ['¿Para qué sirve el SVG?', 'Para ampliar la captura sin que las letras se pixelen, por ejemplo en una presentación.'],
   ] },
   'i-editor': { t: 'Editor de fotos online gratis y sin registro', d: 'Ajusta luz y color, aplica filtros, recorta, escribe, dibuja y pon marcos. Editor de fotos gratis, sin marca de agua y sin subir tus imágenes.', q: [

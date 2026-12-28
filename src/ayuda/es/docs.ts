@@ -61,11 +61,11 @@ export default {
     ['¿Cómo hago el PDF sin bordes blancos?', 'Elige «Tamaño de la imagen» y cada página medirá justo lo que mide la foto.'],
     ['¿Las fotos pierden calidad?', 'Los JPG se guardan dentro del PDF tal cual, sin recomprimir. Si el resultado pesa mucho, pásalo por Comprimir PDF.'],
   ] },
-  'html-a-pdf': { t: 'Convertir una página web a PDF gratis', d: 'Escribe la dirección de una web y guárdala como PDF, con sus enlaces y sin avisos de cookies. Gratis. También convierte archivos HTML.', q: [
-    ['¿Cómo guardo una página web en PDF?', 'Pega la dirección, elige si la quieres en ancho de ordenador o de móvil y descarga el PDF.'],
-    ['¿Puedo convertir un archivo HTML?', 'Sí. Suelta el archivo .html y se convierte en tu equipo, sin enviarlo a ningún lado.'],
-    ['¿Por qué no se abre una página con contraseña?', 'Plego la visita como un desconocido, sin tu sesión. Guárdala desde tu navegador como HTML o MHTML y suelta aquí ese archivo.'],
-    ['¿Se pueden quitar los anuncios de cookies?', 'Sí. «Quitar lo que estorba» elimina los avisos y las barras que se quedan pegadas al bajar.'],
+  'html-a-pdf': { t: 'Convertir HTML a PDF gratis y sin subirlo', d: 'Pasa un archivo HTML o MHTML a PDF, o pega tu código. Texto y enlaces de verdad, sin avisos de cookies y sin subir nada. Gratis.', q: [
+    ['¿Cómo convierto un archivo HTML a PDF?', 'Suéltalo, elige si lo quieres en ancho de ordenador o de móvil y descarga el PDF.'],
+    ['¿Cómo guardo una página web en PDF?', 'Ábrela en tu navegador, espera a que cargue y guárdala con Ctrl + S como «un solo archivo» (.mhtml). Suelta aquí ese archivo.'],
+    ['¿Por qué no puedo pegar la dirección de la página?', 'Tendría que abrirla otro ordenador, sin tu sesión, y muchas páginas saldrían a medias. Guardada desde tu navegador sale lo que tú ves.'],
+    ['¿Se pueden quitar los avisos de cookies?', 'Sí. «Quitar lo que estorba» elimina los avisos y las barras que se quedan pegadas al bajar.'],
   ] },
   'escanear': { t: 'Escanear a PDF gratis con la cámara del móvil', d: 'Convierte el móvil en un escáner: detecta los bordes, endereza la hoja y limpia las sombras. Gratis, sin instalar aplicaciones y sin subir las fotos.', q: [
     ['¿Cómo escaneo un documento con el móvil?', 'Abre esta página en el teléfono, da permiso a la cámara y apunta a la hoja. Plego encuentra las esquinas, la endereza y la guarda en PDF.'],

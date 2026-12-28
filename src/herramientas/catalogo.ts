@@ -149,13 +149,12 @@ const HERRAMIENTAS_DOCS: Herramienta[] = [
     claves: 'jpg jpeg png foto fotos imagen imagenes heic iphone webp tiff captura a pdf convertir', luego: ['ocr', 'comprimir', 'unir'],
   },
   {
-    id: 'html-a-pdf', slug: 'docs/html-a-pdf', nombre: 'Web a PDF', cat: 'apdf', corto: 'Una dirección o un archivo HTML',
-    intro: 'Guarda una página web como PDF a partir de su dirección, o convierte un archivo HTML que ya tengas.',
+    id: 'html-a-pdf', slug: 'docs/html-a-pdf', nombre: 'HTML a PDF', cat: 'apdf', corto: 'Páginas guardadas y código HTML',
+    intro: 'Convierte una página guardada o tu propio código HTML en un PDF con texto y enlaces de verdad.',
     accion: 'Convertir a PDF', acepta: ['html'], varios: false,
-    pasos: ['Pega la dirección o suelta el HTML', 'Elige ancho de pantalla, papel y margen', 'Descarga el PDF'],
-    consejos: ['El ancho «Móvil» suele dar textos más grandes y limpios.', 'Las páginas que piden iniciar sesión no se pueden abrir desde aquí.', 'Los enlaces siguen funcionando en el PDF.'],
-    claves: 'html web pagina url enlace sitio articulo guardar pagina web como pdf', luego: ['recortar', 'comprimir', 'resumir'],
-    red: 'La dirección que escribes se envía al servidor de Plego, que abre la página por ti. Los archivos HTML se quedan en tu equipo.',
+    pasos: ['Suelta el archivo HTML o pega el código', 'Elige ancho de pantalla, papel y margen', 'Descarga el PDF'],
+    consejos: ['El ancho «Móvil» suele dar textos más grandes y limpios.', 'Guardada como «un solo archivo» (.mhtml), la página conserva sus fotos.', 'Los enlaces siguen funcionando en el PDF.'],
+    claves: 'html mhtml codigo web pagina sitio articulo guardar pagina web como pdf', luego: ['recortar', 'comprimir', 'resumir'],
   },
   {
     id: 'escanear', slug: 'docs/escanear-pdf', nombre: 'Escanear a PDF', cat: 'apdf', corto: 'Usa la cámara como escáner',

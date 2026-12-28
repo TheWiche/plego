@@ -61,10 +61,10 @@ export default {
     ['How do I make the PDF without white borders?', 'Choose “Image size” and each page will measure exactly what the photo does.'],
     ['Do photos lose quality?', 'JPGs go into the PDF as they are, without recompressing. If the result is heavy, run it through Compress PDF.'],
   ] },
-  'html-a-pdf': { t: 'Convert a web page to PDF free', d: 'Type a web address and save the page as a PDF, with its links and without cookie banners. Free. It converts HTML files too.', q: [
-    ['How do I save a web page as a PDF?', 'Paste the address, choose computer or phone width and download the PDF.'],
-    ['Can I convert an HTML file?', 'Yes. Drop the .html file and it\'s converted on your device, without being sent anywhere.'],
-    ['Why won\'t a page with a password open?', 'Plego visits it as a stranger, without your login. Save it from your browser as HTML or MHTML and drop that file here.'],
+  'html-a-pdf': { t: 'Convert HTML to PDF free, with no upload', d: 'Turn an HTML or MHTML file into a PDF, or paste your code. Real text and links, no cookie banners and nothing uploaded. Free.', q: [
+    ['How do I convert an HTML file to PDF?', 'Drop it, choose computer or phone width and download the PDF.'],
+    ['How do I save a web page as a PDF?', 'Open it in your browser, wait for it to load and save it with Ctrl + S as a “single file” (.mhtml). Drop that file here.'],
+    ['Why can\'t I paste the page address?', 'Another computer would have to open it, without your login, and many pages would come out half empty. Saved from your browser, you get what you see.'],
     ['Can cookie banners be removed?', 'Yes. There\'s an option that clears banners and bars that stick to the screen as you scroll.'],
   ] },
   'escanear': { t: 'Scan to PDF free with your phone camera', d: 'Turn your phone into a scanner: it finds the edges, straightens the sheet and cleans shadows. Free, no app, photos aren\'t uploaded.', q: [

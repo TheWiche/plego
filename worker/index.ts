@@ -1,6 +1,6 @@
-// Servidor mínimo de Plego. Nunca ve un documento sin cifrar: trae páginas públicas, une dos dispositivos y guarda sobres cerrados.
+// Servidor mínimo de Plego. Nunca ve un documento sin cifrar: une dos dispositivos y guarda sobres cerrados.
 import { Sala, Sobre } from './objetos';
-import { Fallo, permitida, reescribeCss, textoDe, trae } from './web';
+import { Fallo } from './fallo';
 import { enSuIdioma, idiomaDe } from './idioma';
 import { Panel, admin, ajustes, cuenta, publicos } from './panel';
 export { Panel, Sala, Sobre };
@@ -19,10 +19,9 @@ async function listaModelos(): Promise<Record<string, unknown>> {
 }
 /** Redes Whisper de voz a texto (MIT / Apache-2.0), en una versión fija. Solo pasan estos archivos. */
 const OIDO: Record<string, string> = { base: '27a07b4b52b3a4c5886134bb4320e93e1a4bbc7c', small: '36050c46d777d46dc4b5f43f6d90574fc38f8732' }, PARTES_OIDO: Record<string, string> = { 'encoder_model_quantized.onnx': 'onnx/', 'decoder_model_merged_quantized.onnx': 'onnx/', 'vocab.json': '' };
-const IMAGEN = /^(image\/|text\/css|font\/|application\/(x-)?font|application\/vnd\.ms-fontobject)/i;
 async function api(r: Request, env: Env, u: URL): Promise<Response> {
   const [, , que, id, sub] = u.pathname.split('/'), local = env.PERMITE_LOCAL === '1';
-  if (que === 'estado') return json({ web: 'simple', salas: true, ia: !!env.IA });
+  if (que === 'estado') return json({ salas: true, ia: !!env.IA });
   if (!deCasa(r, u)) return json({ error: 'No permitido.' }, 403);
   if (que === 'ajustes' && r.method === 'GET') return publicos(env);
   if (que === 'cuenta' && r.method === 'POST') { await frena(env.LIM_CUENTA, r); return cuenta(r, env); }
@@ -35,14 +34,6 @@ async function api(r: Request, env: Env, u: URL): Promise<Response> {
   if (que === 'oido' && r.method === 'GET') {
     await frena(env.LIM_REC, r); const rev = OIDO[id ?? '']; if (!rev || !sub || !(sub in PARTES_OIDO)) throw new Fallo('No existe.', 404); const x = await fetch(`https://huggingface.co/onnx-community/whisper-${id}/resolve/${rev}/${PARTES_OIDO[sub]}${sub}`, { cf: { cacheEverything: true, cacheTtl: 2592000 }, signal: r.signal }); if (!x.ok) throw new Fallo('El motor de escucha no responde ahora mismo.', 502);
     const h = new Headers({ ...CAB, 'content-type': 'application/octet-stream', 'cache-control': 'public, max-age=31536000, immutable, no-transform' }), n = x.headers.get('content-length'); if (n && !x.headers.get('content-encoding')) h.set('content-length', n); return new Response(x.body, { headers: h });
-  }
-  if (que === 'web' && r.method === 'GET') {
-    await frena(env.LIM_WEB, r); const d = permitida(u.searchParams.get('u') ?? '', u.host, local), x = await trae(d, 'text/html,application/xhtml+xml', 8e6, u.host, local); if (!/html|^$/i.test(x.tipo)) throw new Fallo(/pdf/i.test(x.tipo) ? 'Esa dirección ya es un PDF. Descárgalo y ábrelo en Plego.' : 'Esa dirección no lleva a una página web.', 415);
-    const html = textoDe(x.bytes, x.tipo), t = /<title[^>]*>([\s\S]*?)<\/title>/i.exec(html)?.[1] ?? '', ent: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' }; return json({ html, url: x.url, titulo: t.replace(/&(?:#(\d+)|#x([\da-f]+)|(\w+));/gi, (m, a, b, c) => (a || b ? String.fromCodePoint(Math.min(0x10ffff, parseInt(a ?? b, a ? 10 : 16))) : ent[c] ?? m)).replace(/\s+/g, ' ').trim().slice(0, 200) });
-  }
-  if (que === 'recurso' && r.method === 'GET') {
-    await frena(env.LIM_REC, r); const d = permitida(u.searchParams.get('u') ?? '', u.host, local), x = await trae(d, 'image/*,text/css,font/*,*/*;q=0.5', 20e6, u.host, local); let tipo = x.tipo.split(';')[0].trim().toLowerCase(), b: BodyInit = x.bytes; const e = /\.(woff2?|ttf|otf|css|svg|png|jpe?g|gif|webp|avif|ico)$/i.exec(new URL(x.url).pathname)?.[1]?.toLowerCase(); if (!IMAGEN.test(tipo) && e && /^(|application\/octet-stream|binary\/octet-stream|text\/plain)$/.test(tipo)) tipo = /^(woff2?|ttf|otf)$/.test(e) ? `font/${e}` : e === 'css' ? 'text/css' : e === 'svg' ? 'image/svg+xml' : `image/${e.replace('jpg', 'jpeg')}`;
-    if (!IMAGEN.test(tipo)) throw new Fallo('Tipo de archivo no permitido.', 415); if (tipo === 'text/css') { b = reescribeCss(textoDe(x.bytes, x.tipo), x.url, (v) => '/api/recurso?u=' + encodeURIComponent(v)); tipo = 'text/css; charset=utf-8'; } return new Response(b, { headers: { ...CAB, 'content-type': tipo, 'cache-control': 'private, max-age=600', 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; sandbox" } });
   }
   if (que === 'sala' && ID.test(id ?? '')) { if (r.headers.get('upgrade') !== 'websocket') return json({ error: 'Falta la conexión.' }, 426); await frena(env.LIM_SOBRE, r); return env.SALAS.get(env.SALAS.idFromName(id)).fetch(r); }
   if (que === 'sobre' && ID.test(id ?? '') && (!sub || sub === 'firmado' || sub === 'estado')) { if (r.method !== 'GET') await frena(env.LIM_SOBRE, r); else await frena(env.LIM_REC, r); return env.SOBRES.get(env.SOBRES.idFromName(id)).fetch(r); }

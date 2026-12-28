@@ -72,12 +72,11 @@ export const HERRAMIENTAS_IMG: Herramienta[] = [
   },
   {
     id: 'i-html', slug: 'img/html-a-imagen', nombre: 'HTML a imagen', cat: 'formato', corto: 'Una página web entera en una imagen',
-    intro: 'Pega una dirección o suelta un archivo HTML y sal con la página completa en JPG, PNG o SVG, compuesta para móvil, tableta u ordenador.',
+    intro: 'Suelta una página guardada o pega tu código HTML y sal con la página completa en JPG, PNG o SVG, compuesta para móvil, tableta u ordenador.',
     accion: 'Hacer la imagen', acepta: ['html'], varios: false,
-    pasos: ['Pega la dirección o suelta el HTML', 'Elige el ancho de pantalla y el formato', 'Descarga la imagen'],
-    consejos: ['En SVG el texto queda nítido a cualquier tamaño.', '«Quitar lo que estorba» se lleva avisos de cookies y barras pegadas.', 'Para páginas con contraseña, guárdalas antes desde tu navegador.'],
-    claves: 'html a imagen web pagina captura pantalla url direccion screenshot jpg png svg convertir', luego: ['i-comprimir', 'i-recortar', 'i-editor'],
-    red: 'Para abrir una dirección, el servidor de Plego visita esa página pública y te la entrega. Los archivos que sueltes no salen de aquí.',
+    pasos: ['Suelta el archivo HTML o pega el código', 'Elige el ancho de pantalla y el formato', 'Descarga la imagen'],
+    consejos: ['En SVG el texto queda nítido a cualquier tamaño.', '«Quitar lo que estorba» se lleva avisos de cookies y barras pegadas.', 'Guardada como «un solo archivo» (.mhtml), la página conserva sus fotos.'],
+    claves: 'html a imagen web pagina mhtml codigo captura pantalla screenshot jpg png svg convertir', luego: ['i-comprimir', 'i-recortar', 'i-editor'],
   },
   // ───────────── Retocar y crear
   {

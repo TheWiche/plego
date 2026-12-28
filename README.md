@@ -23,7 +23,7 @@ Todas las herramientas PDF (**Plego Docs**), de imagen (**Plego Img**), de audio
 |---|---|
 | **Peso y tamaño** | Comprimir, redimensionar, ampliar con más detalle |
 | **Recortar y girar** | Recortar, girar y enderezar, quitar el fondo |
-| **Cambiar de formato** | A JPG (HEIC, RAW, PSD, TIFF, SVG…), desde JPG (PNG, WebP, AVIF, GIF animado), página web a imagen o SVG |
+| **Cambiar de formato** | A JPG (HEIC, RAW, PSD, TIFF, SVG…), desde JPG (PNG, WebP, AVIF, GIF animado), HTML a imagen o SVG |
 | **Retocar y crear** | Editor de fotos, memes, marca de agua |
 | **Proteger** | Pixelar caras y matrículas |
 
@@ -116,11 +116,10 @@ O enlazando el repositorio en Cloudflare (Workers y Pages → Crear → Importar
 
 El servidor completa solo las direcciones del mapa del sitio y de la imagen que sale al compartir, sea cual sea el dominio. En un alojamiento sin él, compila con `PLEGO_URL=https://midominio.example`. Con `PLEGO_BASE=/carpeta/`, se publica dentro de una carpeta.
 
-También sirve cualquier alojamiento estático con el contenido de `dist`. Sin el servidor no están disponibles abrir una dirección web, conectar el móvil con el ordenador, pedir una firma a distancia ni descargar idiomas nuevos para traducir. Lo demás funciona igual.
+También sirve cualquier alojamiento estático con el contenido de `dist`. Sin el servidor no están disponibles conectar el móvil con el ordenador, pedir una firma a distancia ni descargar idiomas nuevos para traducir. Lo demás funciona igual.
 
 ### Qué pasa por el servidor
 
-- **Direcciones web**: descarga la página pública que se le pide.
 - **Móvil y ordenador, y firmas a distancia**: lo que se envía va cifrado de extremo a extremo; la clave viaja en el enlace y el servidor no la recibe. Los documentos para firmar se borran a los 14 días.
 - **Idiomas**: entrega los modelos de traducción. El texto se traduce en el dispositivo.
 

@@ -49,10 +49,10 @@ export default {
     ['Does quality improve from JPG to PNG?', 'No, a PNG can\'t bring back what the JPG already lost. It just avoids losing more if you keep editing.'],
     ['WebP or AVIF for my website?', 'AVIF is lighter and WebP opens in more programs. Both work in current browsers.'],
   ] },
-  'i-html': { t: 'Convert HTML to image: web page to JPG or PNG', d: 'Capture a full web page as JPG, PNG or SVG just by pasting its address. Free, no extensions and no cookie banners.', q: [
-    ['How do I take a full-page screenshot of a website?', 'Paste the address and choose phone, tablet or computer width. You get the whole page, top to bottom, in a single image.'],
-    ['Can I convert an HTML file to PNG?', 'Yes, drop it and it\'s composed on your device.'],
-    ['Why doesn\'t a site look the same as in my browser?', 'Sites that build themselves with lots of code, or that ask you to log in, may come out incomplete. Save the page from your browser and drop the file here.'],
+  'i-html': { t: 'Convert HTML to image: JPG, PNG or SVG', d: 'Turn an HTML or MHTML file into a JPG, PNG or SVG image of the whole page, or paste your code. Free, no extensions and nothing uploaded.', q: [
+    ['Can I convert an HTML file to PNG?', 'Yes, drop it and it\'s composed on your device, at the phone, tablet or computer width you choose.'],
+    ['How do I take a full-page screenshot of a website?', 'Open it in your browser and save it with Ctrl + S as a “single file” (.mhtml). Drop it here and you get the whole page, top to bottom, in a single image.'],
+    ['Why doesn\'t a site look the same as in my browser?', 'If you saved it before it finished loading, parts will be missing. Scroll to the end and save it as a “single file”.'],
     ['What is SVG good for?', 'Enlarging the capture without pixelated letters, for example in a presentation.'],
   ] },
   'i-editor': { t: 'Free online photo editor, no sign-up', d: 'Adjust light and color, apply filters, crop, write, draw and add frames. A free photo editor with no watermark and no uploads.', q: [
