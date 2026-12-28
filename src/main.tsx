@@ -13,5 +13,6 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) addEventListener('load
 // Recién publicada una versión, una pieza puede tardar unos segundos en llegar a todas partes: se recarga, cada vez con más espera
 let espera = false; addEventListener('vite:preloadError', (e) => {
   let n = 0, t = 0; try { [n, t] = JSON.parse(sessionStorage.getItem('plego-recarga') ?? '[0,0]') as [number, number]; } catch { /* valor antiguo */ } if (!t || Date.now() - t > 12e4) n = 0; if (espera) { e.preventDefault(); return; } if (n > 4 || !navigator.onLine) return;
-  espera = true; e.preventDefault(); sessionStorage.setItem('plego-recarga', JSON.stringify([n + 1, Date.now()])); setTimeout(() => location.reload(), [0, 2000, 4000, 8000, 12000][n]);
+  espera = true; e.preventDefault(); sessionStorage.setItem('plego-recarga', JSON.stringify([n + 1, Date.now()])); const u = /https?:\/\/[^\s'"]+/.exec(String((e as Event & { payload?: Error }).payload?.message ?? ''))?.[0];
+  setTimeout(() => { void (u ? fetch(u, { cache: 'reload' }).catch(() => {}) : Promise.resolve()).then(() => location.reload()); }, [0, 2000, 4000, 8000, 12000][n]);
 });
